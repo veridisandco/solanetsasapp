@@ -141,6 +141,7 @@
     if (hotel && hotel.status !== 'operating') nodes.push(el('span', 'badge', App.t('status.' + hotel.status)));
     if (hotel && hotel.is_group_placeholder) nodes.push(el('span', 'badge', App.t('hotel.group')));
 
+    nodes.push(el('div', 'actions', ui.pageButton(hotel ? place.business.id : place.id)));
     if (hotel) {
       nodes.push(card('card.walls', buildingRows(place)));
       nodes.push(card('card.business', owners(place.business).concat(ui.valueRows(place.business.valuations))));
@@ -222,5 +223,11 @@
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && selected) select(null); });
     App.onLang(function () { fillFilters(); drawBar(); drawDetails(); });
     draw();
+    // carte.html?lieu=<id of a business or a building> opens that place.
+    var wanted = new URLSearchParams(location.search).get('lieu');
+    var place = wanted && places.filter(App.isPlaced).find(function (p) {
+      return (p.business && p.business.id === wanted) || p.buildings.some(function (b) { return b.id === wanted; });
+    });
+    if (place) select(place);
   })();
 })();

@@ -35,14 +35,16 @@
   ui.unknown = function () { return App.t(ui.role === 'admin' ? 'unknown' : 'unknown.family'); };
   ui.fullName = function (entity) { return entity ? [entity.first_name, entity.name].filter(Boolean).join(' ') : ui.unknown(); };
 
-  // A person or company, linked to the table view that starts from it.
-  ui.entity = function (entity) {
-    if (!entity) return el('span', 'is-unknown', ui.unknown());
-    var link = el('a', '', ui.fullName(entity));
-    link.href = 'tableau.html?racine=' + encodeURIComponent(entity.id);
-    link.setAttribute('data-root', entity.id);
-    return link;
-  };
+  // Everything has a page of its own: a hotel or another business, a building or land, a company, a person.
+  ui.pageOf = function (id) { return 'fiche.html?id=' + encodeURIComponent(id); };
+  function link(id, text, className) {
+    var a = el('a', className, text);
+    a.href = ui.pageOf(id);
+    return a;
+  }
+  ui.entity = function (entity) { return entity ? link(entity.id, ui.fullName(entity)) : el('span', 'is-unknown', ui.unknown()); };
+  ui.asset = function (asset) { return asset ? link(asset.id, asset.name) : el('span', 'is-unknown', ui.unknown()); };
+  ui.pageButton = function (id) { return link(id, App.t('page.open'), 'button'); };
 
   ui.row = function (label, value, className) {
     return el('div', 'row' + (className ? ' ' + className : ''), value === undefined ? [label] : [label, el('span', '', value)]);
@@ -55,12 +57,21 @@
     return right && right !== 'full_ownership' ? [' (', ui.term('span', 'right.' + right), ')'] : [];
   };
 
-  // links: [{ owner, right_type, pct }], all the current owners of one thing.
-  ui.ownerRows = function (links) {
+  // "≥" when the known figure is only part of the answer.
+  ui.share = function (pct, partial) {
+    if (pct === null) return App.t('unknown.pct');
+    var text = el('span', '', (partial ? '≥ ' : '') + ui.percent(pct));
+    if (partial) text.title = App.t('table.partial');
+    return text;
+  };
+
+  // links: [{ owner, right_type, pct, partial }], all the owners of one thing.
+  // restKey: the words for what is missing to reach 100 %; "unknown" by default.
+  ui.ownerRows = function (links, restKey) {
     if (!links.length) return [ui.unknownRow()];
     var rows = links.slice().sort(function (a, b) { return (b.pct || 0) - (a.pct || 0); }).map(function (o) {
       return ui.row(el('span', '', [ui.entity(o.owner)].concat(ui.right(o.right_type))),
-        o.pct === null ? App.t('unknown.pct') : ui.percent(o.pct));
+        ui.share(o.pct, o.partial));
     });
     // Full ownership counts for both rights; the two are never added together.
     function total(right) {
@@ -70,9 +81,9 @@
     var bare = total('bare_ownership');
     function rest(value, right) {
       if (value >= 99.99) return;
-      rows.push(ui.row(el('span', 'is-unknown', [ui.unknown()].concat(ui.right(right))), ui.percent(100 - value)));
+      rows.push(ui.row(el('span', 'is-unknown', [restKey ? App.t(restKey) : ui.unknown()].concat(ui.right(right))), ui.percent(100 - value)));
     }
-    if (links.every(function (o) { return o.pct !== null; })) {
+    if (links.every(function (o) { return o.pct !== null && !o.partial && o.right_type !== 'mixed'; })) {
       if (Math.abs(use - bare) < 0.01) rest(use);
       else { rest(use, 'usufruct'); rest(bare, 'bare_ownership'); }
     }
