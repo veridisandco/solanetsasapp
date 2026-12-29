@@ -40,6 +40,7 @@
 
     'map.page': ['Carte', 'Map'],
     'map.filters': ['Filtres', 'Filters'],
+    'map.gold': ['Lié à une entité favorite', 'Linked to a favourite entity'],
     'map.holder': ['Détenu par', 'Held by'],
     'map.manager': ['Géré par', 'Managed by'],
     'map.type': ['Type de bien', 'Property type'],
@@ -96,6 +97,15 @@
     'over100': ['Total supérieur à 100 % : à vérifier', 'Total above 100%: to be checked'],
 
     'search': ['Rechercher', 'Search'],
+    'profile.page': ['Mon profil', 'My profile'],
+    'profile.favourites': ['Entités favorites', 'Favourite entities'],
+    'profile.help': ['Sur votre carte, les lieux dont elles détiennent les murs ou le fonds, directement ou non, sont en doré. Cette liste n’est que pour vous et ne change rien d’autre.',
+      'On your map, places whose building or business they hold, directly or not, are gold. This list is yours only and changes nothing else.'],
+    'profile.choose': ['Ajouter une entité', 'Add an entity'],
+    'profile.add': ['Ajouter', 'Add'],
+    'profile.remove': ['Retirer', 'Remove'],
+    'profile.remove.of': ['Retirer {name}', 'Remove {name}'],
+    'profile.none': ['Aucune entité favorite pour le moment.', 'No favourite entity yet.'],
     'list.results': ['{n} résultats', '{n} results'],
     'list.results.one': ['{n} résultat', '{n} result'],
     'list.branch': ['Branche {name}', '{name} branch'],

@@ -11,6 +11,7 @@
   var YEARS = 6;     // how many years the charts and the table show
   var toTable = location.hash === '#tableau';   // read before signing in changes the address
   var held = null;   // what a company or person holds, from the database: [{ owned_id, right_type, pct, unknown_paths }]
+  var gold = new Set();   // what the visitor's favourite entities hold
 
   var paths = [];    // and every path to it: [{ owned_id, path, right_type, pct }]
 
@@ -150,7 +151,9 @@
     App.addBasemap(map);
     var points = list.filter(placed).map(function (b) { return { lat: b.data.latitude, lng: b.data.longitude, name: b.name }; });
     map.fitBounds(points.map(function (p) { return [p.lat, p.lng]; }), { maxZoom: 14, padding: [30, 30], animate: false });
-    points.forEach(function (p) { App.pin(p, { interactive: false }).addTo(map); });
+    var here = list.concat(list.flatMap(G.businesses).flatMap(function (b) { return [b].concat(G.buildings(b)); }));
+    var isGold = here.some(function (x) { return gold.has(x.id); });
+    points.forEach(function (p) { App.pin(p, { interactive: false, gold: isGold }).addTo(map); });
   }
 
   function linksCard(key, list, none) {
@@ -406,7 +409,8 @@
       await G.load();
       var t = G.thing(id);
       if (!t) { App.message('page-error', 'page.missing'); App.show('error'); return; }
-      if (!G.isAsset(t)) {
+      if (G.isAsset(t)) gold = await App.favouriteAssets();
+      else {
         var got = await Promise.all([
           App.all(function () { return App.client.rpc('effective_holdings', { root_id: id }).order('owned_id').order('right_type'); }),
           App.all(function () { return App.client.rpc('holding_paths', { root_id: id }).order('path').order('right_type').order('pct'); })
