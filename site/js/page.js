@@ -12,6 +12,8 @@
   var toTable = location.hash === '#tableau';   // read before signing in changes the address
   var held = null;   // what a company or person holds, from the database: [{ owned_id, right_type, pct, unknown_paths }]
 
+  var paths = [];    // and every path to it: [{ owned_id, path, right_type, pct }]
+
   // ---- figures at the top ----
 
   function tile(label, figure, note) {
@@ -187,6 +189,67 @@
     ];
   }
 
+  // The chains of companies that lead to an asset, the largest first; several rights may share one.
+  function routes(id) {
+    var byPath = new Map();
+    paths.forEach(function (p) { if (p.owned_id === id) G.push(byPath, p.path.join('/'), p); });
+    function size(route) { return Math.max.apply(null, route.map(function (p) { return p.pct === null ? -1 : p.pct; })); }
+    return Array.from(byPath.values()).sort(function (a, b) { return size(b) - size(a) || a[0].path.length - b[0].path.length; });
+  }
+
+  // "30 % + 20 % (usufruit)"
+  function shares(list) {
+    return el('span', 'share', list.slice().sort(G.sortRights).flatMap(function (x, i) {
+      return (i ? [' + '] : []).concat(ui.share(x.pct, x.unknown_paths > 0), ui.right(x.right_type));
+    }));
+  }
+
+  // "Direct" or "Indirect", with a link to the window that shows how.
+  function heldHow(h) {
+    var list = routes(h.thing.id);
+    var direct = list.some(function (r) { return r[0].path.length === 2; });
+    var indirect = list.some(function (r) { return r[0].path.length > 2; });
+    var tag = el('span', direct && !indirect ? 'tag' : '', App.t(!indirect ? 'path.direct' : direct ? 'path.both' : 'path.indirect'));
+    if (!indirect) return el('div', 'how', tag);
+    var more = el('button', 'link-button', App.t('path.details'));
+    more.type = 'button';
+    more.setAttribute('aria-haspopup', 'dialog');
+    more.setAttribute('aria-label', App.t('path.details') + ' : ' + h.thing.name);
+    more.addEventListener('click', function () { showPaths(h, list); });
+    return el('div', 'how', [tag, ' · ', more]);
+  }
+
+  // One path, from the owner down to the asset, with the share held at each step.
+  function pathCard(route, number) {
+    var path = route[0].path;
+    var steps = path.flatMap(function (id, i) {
+      var t = G.thing(id);
+      var node = el('li', '', i === 0 ? el('strong', '', G.name(t)) : t && G.isAsset(t) ? ui.asset(t) : ui.entity(t && t.data));
+      if (!i) return [node];
+      var links = G.get(G.linksByOwner, path[i - 1]).filter(function (l) { return l.owned_id === id; });
+      return [el('li', 'step', ['↓ ', shares(links)]), node];
+    });
+    return el('section', 'card', [
+      el('h3', 'row', [el('span', '', path.length === 2 ? App.t('path.direct') : App.t('path.number', { n: number })), shares(route)]),
+      el('ol', 'chain', steps)
+    ]);
+  }
+
+  function showPaths(h, list) {
+    var dialog = el('dialog', 'window');
+    var close = function () { dialog.close(); dialog.remove(); };
+    var total = list.length > 1 ? [el('div', 'row is-total', [el('span', '', App.t('detail.total')), shares(h.rights)])] : [];
+    var inside = el('div', 'window-inside', [ui.head(h.thing.name, close),
+      el('div', 'muted', App.t('path.title', { name: box.querySelector('h1').textContent }))]
+      .concat(list.map(function (r, i) { return pathCard(r, i + 1); }), total));
+    dialog.append(inside);
+    dialog.setAttribute('aria-label', h.thing.name);
+    dialog.addEventListener('click', function (event) { if (event.target === dialog) close(); });   // outside the window
+    dialog.addEventListener('close', function () { dialog.remove(); });   // closed with the Escape key
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   function assetsCard(list) {
     var assets = list.filter(function (h) { return G.isAsset(h.thing); })
       .sort(function (a, b) { return (b.part || 0) - (a.part || 0) || G.byName(a.thing, b.thing); });
@@ -195,7 +258,7 @@
     var table = el('table', 'assets', [
       el('thead', '', el('tr', '', ['page.asset', 'page.held', 'value.estimated', 'page.shareof'].map(head))),
       el('tbody', '', assets.map(function (h) {
-        var th = el('th', '', [ui.asset(h.thing), el('small', '', G.subtitle(h.thing))]);
+        var th = el('th', '', [ui.asset(h.thing), el('small', '', G.subtitle(h.thing)), heldHow(h)]);
         th.scope = 'row';
         return el('tr', '', [th,
           el('td', '', h.rights.map(function (r) { return el('div', '', [ui.share(r.pct, r.unknown_paths > 0)].concat(ui.right(r.right_type))); })),
@@ -313,7 +376,6 @@
       await G.load();
       var t = G.thing(id);
       if (!t) { App.message('page-error', 'page.missing'); App.show('error'); return; }
-      var paths = [];
       if (!G.isAsset(t)) {
         var got = await Promise.all([
           App.all(function () { return App.client.rpc('effective_holdings', { root_id: id }).order('owned_id').order('right_type'); }),
