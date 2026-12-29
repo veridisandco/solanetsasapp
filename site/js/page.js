@@ -12,6 +12,8 @@
   var toTable = location.hash === '#tableau';   // read before signing in changes the address
   var held = null;   // what a company or person holds, from the database: [{ owned_id, right_type, pct, unknown_paths }]
 
+  var paths = [];    // and every path to it: [{ owned_id, path, right_type, pct }]
+
   // ---- figures at the top ----
 
   function tile(label, figure, note) {
@@ -187,6 +189,40 @@
     ];
   }
 
+  // How an asset is held: "Direct", or through which companies. The largest path shows,
+  // the others open with a button.
+  function pathLines(id) {
+    var routes = new Map();   // one per chain of companies; several rights may share it
+    paths.forEach(function (p) { if (p.owned_id === id) G.push(routes, p.path.join('/'), p); });
+    function size(route) { return Math.max.apply(null, route.map(function (p) { return p.pct === null ? -1 : p.pct; })); }
+    var list = Array.from(routes.values()).sort(function (a, b) { return size(b) - size(a) || a[0].path.length - b[0].path.length; });
+    var lines = list.map(function (route) {
+      var between = route[0].path.slice(1, -1);
+      var text = between.length ? [App.t('path.via') + ' '].concat(between.flatMap(function (x, i) {
+        var t = G.thing(x);
+        return (i ? [' → '] : []).concat(ui.entity(t && t.data));
+      })) : [el('span', 'tag', App.t('path.direct'))];
+      // With a single path, its share is already in the table.
+      if (list.length > 1) text.push(' : ', el('span', 'share', route.slice().sort(G.sortRights).flatMap(function (p, i) {
+        return (i ? [' + '] : []).concat(ui.share(p.pct), ui.right(p.right_type));
+      })));
+      return el('div', '', text);
+    });
+    if (lines.length < 2) return lines;
+    var others = el('div', '', lines.slice(1));
+    others.hidden = true;
+    var more = el('button', 'link-button', App.t('path.more', { n: lines.length - 1 }));
+    more.type = 'button';
+    more.setAttribute('aria-expanded', 'false');
+    more.addEventListener('click', function () {
+      others.hidden = !others.hidden;
+      more.setAttribute('aria-expanded', String(!others.hidden));
+      more.textContent = others.hidden ? App.t('path.more', { n: lines.length - 1 }) : App.t('path.less');
+    });
+    lines[0].append('\u2003', more);
+    return [lines[0], others];
+  }
+
   function assetsCard(list) {
     var assets = list.filter(function (h) { return G.isAsset(h.thing); })
       .sort(function (a, b) { return (b.part || 0) - (a.part || 0) || G.byName(a.thing, b.thing); });
@@ -194,13 +230,15 @@
     function head(key) { var th = el('th', '', App.t(key)); th.scope = 'col'; return th; }
     var table = el('table', 'assets', [
       el('thead', '', el('tr', '', ['page.asset', 'page.held', 'value.estimated', 'page.shareof'].map(head))),
-      el('tbody', '', assets.map(function (h) {
+      el('tbody', '', assets.flatMap(function (h) {
         var th = el('th', '', [ui.asset(h.thing), el('small', '', G.subtitle(h.thing))]);
         th.scope = 'row';
-        return el('tr', '', [th,
+        var how = el('td', '', pathLines(h.thing.id));
+        how.colSpan = 4;
+        return [el('tr', '', [th,
           el('td', '', h.rights.map(function (r) { return el('div', '', [ui.share(r.pct, r.unknown_paths > 0)].concat(ui.right(r.right_type))); })),
           el('td', '', h.value ? ui.money(h.value.amount, h.value.currency, true) : '—'),
-          el('td', '', h.part === null ? '—' : ui.money(h.part, h.value.currency, true))]);
+          el('td', '', h.part === null ? '—' : ui.money(h.part, h.value.currency, true))]), el('tr', 'how', how)];
       }))
     ]);
     return wide(ui.card('page.assets', el('div', 'scroll', table)));
@@ -313,7 +351,6 @@
       await G.load();
       var t = G.thing(id);
       if (!t) { App.message('page-error', 'page.missing'); App.show('error'); return; }
-      var paths = [];
       if (!G.isAsset(t)) {
         var got = await Promise.all([
           App.all(function () { return App.client.rpc('effective_holdings', { root_id: id }).order('owned_id').order('right_type'); }),

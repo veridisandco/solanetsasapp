@@ -249,6 +249,10 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .assets thead th { border: 0; color: var(--muted); font-size: 0.85rem; }
 .assets tr > :first-child { padding-left: 0; text-align: left; }
 .assets small { display: block; color: var(--muted); }
+.assets tr.how > td { padding: 0 0 10px; border: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.6; overflow-wrap: anywhere; }
+.how .share { color: var(--text); }
+.how .link-button { min-height: 32px; }
+.tag { display: inline-block; padding: 0 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 0.85rem; font-weight: 600; }
 .place-map { position: relative; height: 240px; margin-top: 8px; border-radius: var(--radius); isolation: isolate; }
 
 /* Column charts: one measure each, every column labelled, exact amount on hover or focus */
