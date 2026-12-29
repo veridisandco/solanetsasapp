@@ -26,7 +26,7 @@
     }
     frame();
     places.forEach(function (p) {
-      L.circleMarker([p.lat, p.lng], Object.assign(App.pinStyle(p, true), { interactive: false })).addTo(map);
+      App.pin(p, { small: true, interactive: false }).addTo(map);
     });
     window.addEventListener('resize', frame);
   }
@@ -38,7 +38,7 @@
     // A tile that cannot load stays without a figure instead of blocking the page.
     var results = await Promise.allSettled([App.loadPlaces(), count('person'), count('company')]);
     function value(i) { return results[i].status === 'fulfilled' ? results[i].value : null; }
-    var places = value(0);
+    var places = value(0) && value(0).filter(App.isPlaced);
 
     function say() {
       document.getElementById('hello').textContent = App.t('home.hello', { name: me.name });

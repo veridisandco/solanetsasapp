@@ -15,7 +15,8 @@ straight into Supabase. Everything in `supabase/seed.sql` is invented.
 | `site/js/config.js` | Supabase address, publishable key, map tiles |
 | `site/js/i18n.js` | Every wording, French (default) and English |
 | `site/js/auth.js` | Sign-in, access check, shared helpers |
-| `site/js/pins.js` | Places on the map, and the pin style in one place |
+| `site/js/pins.js` | Places on the map, their pins and the basemap |
+| `site/js/map.js` | Map page: filters, details, totals |
 
 The page addresses are worked out at run time, so the web address appears only in the
 hosting settings and in Supabase (Authentication, URL Configuration).

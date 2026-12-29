@@ -4,9 +4,13 @@
 
   var App = window.App;
 
-  // One look for every pin for now. Change shapes and sizes here, colours in css/style.css (--pin).
-  App.pinStyle = function (place, small) {
-    return { className: 'pin', radius: small ? 5 : 8, weight: 1.5, fillOpacity: 0.95 };
+  // One look for every pin for now: its size and colours are under ".pin" in css/style.css.
+  App.pin = function (place, options) {
+    var size = 32;
+    return window.L.marker([place.lat, place.lng], {
+      icon: window.L.divIcon({ className: 'pin' + (options.small ? ' is-small' : ''), iconSize: [size, size] }),
+      title: place.name, interactive: options.interactive !== false, keyboard: options.interactive !== false, riseOnHover: true
+    });
   };
 
   // The basemap: light or dark with the rest of the page, also when the setting changes.
@@ -18,26 +22,39 @@
     dark.addEventListener('change', function () { layer.setUrl(address()); });
   };
 
-  function one(value) { return Array.isArray(value) ? value[0] : value; }
+  var OWNERS = 'asset_ownerships(right_type, ownership_pct, end_date, owner:entities(id, name, first_name))';
+  var VALUES = 'valuations(valuation_type, amount, currency, as_of_date)';
+  var BUILDING = 'id, name, real_asset_type, city, country, latitude, longitude, ' + OWNERS + ', ' + VALUES;
 
   // One place per hotel, at its main building, and one per other real asset.
+  // lat and lng are null for a hotel with no known location.
   App.loadPlaces = async function () {
     var results = await Promise.all([
-      App.client.from('business_locations')
-        .select('building:real_assets(latitude, longitude, city), business:business_assets(hotels(id, name))')
-        .eq('is_main', true).is('end_date', null),
-      App.client.from('real_assets')
-        .select('id, name, real_asset_type, latitude, longitude, city').neq('real_asset_type', 'hotel')
+      App.client.from('hotels').select('id, name, brand, rooms, stars, status, is_group_placeholder, manager:entities(id, name), ' +
+        'business:business_assets(id, financials(fiscal_year, revenue, currency), ' + OWNERS + ', ' + VALUES + ', ' +
+        'business_locations(is_main, end_date, building:real_assets(' + BUILDING + ')))').order('name'),
+      App.client.from('real_assets').select(BUILDING).neq('real_asset_type', 'hotel').order('name')
     ]);
     results.forEach(function (r) { if (r.error) throw r.error; });
-    var places = [];
-    results[0].data.forEach(function (row) {
-      var hotel = row.business && one(row.business.hotels);
-      if (hotel && row.building) places.push({ kind: 'hotel', id: hotel.id, name: hotel.name, city: row.building.city, lat: row.building.latitude, lng: row.building.longitude });
+
+    var hotelBuildings = new Set();
+    var places = results[0].data.map(function (hotel) {
+      var locations = hotel.business.business_locations
+        .filter(function (l) { return !l.end_date && l.building; })
+        .sort(function (a, b) { return b.is_main - a.is_main; });
+      var buildings = locations.map(function (l) { return l.building; });
+      buildings.forEach(function (b) { hotelBuildings.add(b.id); });
+      var main = locations.length && locations[0].is_main ? buildings[0] : {};
+      return { kind: 'hotel', id: hotel.id, name: hotel.name, city: main.city, country: main.country,
+        lat: main.latitude, lng: main.longitude, hotel: hotel, business: hotel.business, buildings: buildings };
     });
-    results[1].data.forEach(function (a) {
-      places.push({ kind: a.real_asset_type, id: a.id, name: a.name, city: a.city, lat: a.latitude, lng: a.longitude });
+    results[1].data.forEach(function (b) {
+      if (hotelBuildings.has(b.id)) return;
+      places.push({ kind: b.real_asset_type, id: b.id, name: b.name, city: b.city, country: b.country,
+        lat: b.latitude, lng: b.longitude, buildings: [b] });
     });
-    return places.filter(function (p) { return p.lat !== null && p.lng !== null; });
+    return places;
   };
+
+  App.isPlaced = function (place) { return typeof place.lat === 'number' && typeof place.lng === 'number'; };
 })();

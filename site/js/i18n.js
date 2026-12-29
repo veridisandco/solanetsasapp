@@ -39,6 +39,54 @@
     'home.companies.count': ['{n} sociétés', '{n} companies'],
     'home.companies.count.one': ['{n} société', '{n} company'],
 
+    'map.page': ['Carte', 'Map'],
+    'map.filters': ['Filtres', 'Filters'],
+    'map.holder': ['Détenu par', 'Held by'],
+    'map.manager': ['Géré par', 'Managed by'],
+    'map.type': ['Type de bien', 'Property type'],
+    'map.any': ['Tous', 'All'],
+    'map.empty': ['Aucun lieu pour ces filtres.', 'No place matches these filters.'],
+    'map.legend': ['Hôtel ou autre bien', 'Hotel or other property'],
+    'map.hotels': ['{n} hôtels', '{n} hotels'],
+    'map.hotels.one': ['{n} hôtel', '{n} hotel'],
+    'map.others': ['{n} autres biens', '{n} other properties'],
+    'map.others.one': ['{n} autre bien', '{n} other property'],
+    'map.total': ['CA {year} : {amount}', '{year} revenue: {amount}'],
+    'map.missing': ['{n} hôtels sans chiffre', '{n} hotels without a figure'],
+    'map.missing.one': ['{n} hôtel sans chiffre', '{n} hotel without a figure'],
+    'map.unplaced': ['{n} hôtels sans emplacement', '{n} hotels without a location'],
+    'map.unplaced.one': ['{n} hôtel sans emplacement', '{n} hotel without a location'],
+    'map.close': ['Fermer', 'Close'],
+    'map.details': ['Détails', 'Details'],
+
+    'type.hotel': ['Hôtel', 'Hotel'],
+    'type.forest': ['Forêt', 'Forest'],
+    'type.residential': ['Résidentiel', 'Residential'],
+    'type.office': ['Bureaux', 'Offices'],
+    'type.land': ['Terrain', 'Land'],
+    'status.development': ['En développement', 'In development'],
+    'status.closed': ['Fermé', 'Closed'],
+    'hotel.group': ['Groupe d’hôtels : détail à compléter', 'Hotel group: details to come'],
+    'hotel.rooms': ['{n} chambres', '{n} rooms'],
+    'hotel.rooms.one': ['{n} chambre', '{n} room'],
+    'hotel.stars': ['{n} étoiles', '{n} stars'],
+    'hotel.stars.one': ['{n} étoile', '{n} star'],
+
+    'card.walls': ['Murs', 'Building'],
+    'card.business': ['Fonds', 'Business'],
+    'card.management': ['Gestion', 'Management'],
+    'card.property': ['Propriété', 'Ownership'],
+    'card.figures': ['Chiffres', 'Figures'],
+    'value.revenue': ['Chiffre d’affaires', 'Revenue'],
+    'value.book': ['Valeur comptable', 'Book value'],
+    'value.estimated': ['Valeur estimée', 'Estimated value'],
+    'right.usufruct': ['usufruit', 'usufruct'],
+    'right.bare_ownership': ['nue-propriété', 'bare ownership'],
+    'unknown': ['inconnu', 'unknown'],
+    'unknown.family': ['inconnu ou non visible', 'unknown or not visible'],
+    'unknown.pct': ['part inconnue', 'unknown share'],
+    'over100': ['Total supérieur à 100 % : à vérifier', 'Total above 100%: to be checked'],
+
     'denied.title': ['Accès non autorisé', 'No access'],
     'denied.text': ['Ce compte n’a pas accès à l’application. Contactez l’administrateur si c’est une erreur.',
       'This account cannot open the app. Contact the administrator if this is a mistake.'],
@@ -55,11 +103,12 @@
   };
 
   var STORE = 'app-lang';
-  var lang = 'fr';
-  try { if (localStorage.getItem(STORE) === 'en') lang = 'en'; } catch (e) { /* private browsing */ }
+  var current = 'fr';
+  try { if (localStorage.getItem(STORE) === 'en') current = 'en'; } catch (e) { /* private browsing */ }
   var listeners = [];
 
-  function t(key, values) {
+  function t(key, values, as) {
+    var lang = as || current;
     var n = values && values.n;
     if (typeof n === 'number' && WORDS[key + '.one'] && (lang === 'fr' ? n < 2 : n === 1)) key += '.one';
     var entry = WORDS[key];
@@ -71,11 +120,18 @@
     });
   }
 
+  // An accounting word, with the term in the other language as a tooltip.
+  function term(node, key) {
+    node.textContent = t(key);
+    node.title = t(key, null, current === 'fr' ? 'en' : 'fr');
+    return node;
+  }
+
   function apply() {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = current;
     document.querySelectorAll('[data-i18n]').forEach(function (n) { n.textContent = t(n.getAttribute('data-i18n')); });
     document.querySelectorAll('[data-i18n-label]').forEach(function (n) { n.setAttribute('aria-label', t(n.getAttribute('data-i18n-label'))); });
-    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === current)); });
     var page = document.body.getAttribute('data-page');
     document.title = (page ? t(page) + ' · ' : '') + t('app.name');
     listeners.forEach(function (fn) { fn(); });
@@ -84,11 +140,11 @@
   document.addEventListener('click', function (event) {
     var button = event.target.closest('[data-lang]');
     if (!button) return;
-    lang = button.getAttribute('data-lang') === 'en' ? 'en' : 'fr';
-    try { localStorage.setItem(STORE, lang); } catch (e) { /* the choice lasts for this page only */ }
+    current = button.getAttribute('data-lang') === 'en' ? 'en' : 'fr';
+    try { localStorage.setItem(STORE, current); } catch (e) { /* the choice lasts for this page only */ }
     apply();
   });
 
-  window.App = { t: t, lang: function () { return lang; }, onLang: function (fn) { listeners.push(fn); } };
+  window.App = { t: t, term: term, lang: function () { return current; }, onLang: function (fn) { listeners.push(fn); } };
   apply();
 })();

@@ -54,25 +54,25 @@
     <div data-state="ready" class="home" hidden>
       <h1 id="hello" class="home-hello"></h1>
       <!-- Each tile becomes a link when its page is built. -->
-      <div class="home-tiles" role="list" data-i18n-label="home.tiles">
-        <div class="home-tile home-map-tile" role="listitem">
+      <nav class="home-tiles" data-i18n-label="home.tiles">
+        <a class="home-tile home-map-tile" href="carte.html">
           <div id="home-map" class="home-map" aria-hidden="true"></div>
           <div class="home-tile-label">
             <h2 class="home-tile-title" data-i18n="home.map">Carte</h2>
-            <span class="home-tile-sub"><span id="map-count"></span> · <span data-i18n="home.soon"></span></span>
+            <span class="home-tile-sub"><span id="map-count"></span></span>
           </div>
-        </div>
-        <div class="home-tile" role="listitem">
+        </a>
+        <div class="home-tile">
           <h2 class="home-tile-title" data-i18n="home.people">Personnes physiques</h2>
           <span class="home-tile-sub" id="people-count"></span>
           <span class="home-tile-sub" data-i18n="home.soon"></span>
         </div>
-        <div class="home-tile" role="listitem">
+        <div class="home-tile">
           <h2 class="home-tile-title" data-i18n="home.companies">Personnes morales</h2>
           <span class="home-tile-sub" id="companies-count"></span>
           <span class="home-tile-sub" data-i18n="home.soon"></span>
         </div>
-      </div>
+      </nav>
     </div>
   </main>
 
