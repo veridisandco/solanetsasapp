@@ -10,12 +10,12 @@
   var holder = document.getElementById('holder');
   var manager = document.getElementById('manager');
   var type = document.getElementById('type');
-  var TYPES = ['hotel', 'forest', 'residential', 'office', 'land'];
 
   var me, places, holders, map;
   var markers = new Map();   // place -> marker
   var shown = [];
   var selected = null;
+  var unfolded = new Set();   // open panels in the details: business ids, or 'walls'
   var held = null;           // ids the chosen holding owns, directly or not; null when no holding is chosen
   var heldCache = {};
   var request = 0;
@@ -24,13 +24,24 @@
 
   // ---- filters ----
 
-  function matches(place) {
-    if (type.value && place.kind !== type.value) return false;
-    if (manager.value && !(place.hotel && place.hotel.manager && place.hotel.manager.id === manager.value)) return false;
-    if (held && !(place.business && held.has(place.business.id)) &&
-      !place.buildings.some(function (b) { return held.has(b.id); })) return false;
-    return true;
+  function isHeld(x) { return held.has(x.id) || (x.buildings || []).some(function (b) { return held.has(b.id); }); }
+  function businessMatches(b) {
+    if (type.value && kindsOf(b).indexOf(type.value) === -1) return false;
+    if (manager.value && !(b.hotel && b.hotel.manager && b.hotel.manager.id === manager.value)) return false;
+    return !held || isHeld(b);
   }
+  // A building or land without any business.
+  function emptyMatches(b) {
+    return !manager.value && (!type.value || b.real_asset_type === type.value) && (!held || isHeld(b));
+  }
+  function matches(place) { return place.businesses.some(businessMatches) || place.empty.some(emptyMatches); }
+
+  // A business is found by its own type, and by its building's unless that is just "hotel".
+  function kindsOf(b) {
+    return [b.business_type].concat(b.buildings.map(function (x) { return x.real_asset_type; }).filter(function (k) { return k !== 'hotel'; }));
+  }
+  var TYPES = [['hotel', 'type.hotel'], ['restaurant', 'business.restaurant'], ['outfitter', 'business.outfitter'], ['forest', 'type.forest'],
+    ['residential', 'type.residential'], ['office', 'type.office'], ['land', 'type.land'], ['other', 'business.other']];
 
   // Every choice offered leads somewhere: only holders, managers and types present in the data.
   function fill(select, options) {
@@ -41,11 +52,17 @@
   }
   function fillFilters() {
     var managers = new Map();
-    places.forEach(function (p) { if (p.hotel && p.hotel.manager) managers.set(p.hotel.manager.id, p.hotel.manager.name); });
+    var kinds = new Set();
+    places.forEach(function (p) {
+      p.empty.forEach(function (b) { kinds.add(b.real_asset_type); });
+      p.businesses.forEach(function (b) {
+        kindsOf(b).forEach(function (k) { kinds.add(k); });
+        if (b.hotel && b.hotel.manager) managers.set(b.hotel.manager.id, b.hotel.manager.name);
+      });
+    });
     fill(holder, holders.map(function (h) { return [h.id, h.name]; }));
     fill(manager, Array.from(managers).sort(function (a, b) { return a[1].localeCompare(b[1], 'fr'); }));
-    fill(type, TYPES.filter(function (k) { return places.some(function (p) { return p.kind === k; }); })
-      .map(function (k) { return [k, App.t('type.' + k)]; }));
+    fill(type, TYPES.filter(function (k) { return kinds.has(k[0]); }).map(function (k) { return [k[0], App.t(k[1])]; }));
   }
 
   async function chooseHolder() {
@@ -87,21 +104,25 @@
     map.fitBounds(list.map(function (p) { return [p.lat, p.lng]; }), { padding: [40, 40], maxZoom: 12, animate: false });
   }
 
-  // Hotels only. One year for everyone, and one sum per currency.
+  // Revenue of hotels only. One year for everyone, and one sum per currency.
   function drawBar() {
-    var hotels = shown.filter(function (p) { return p.hotel && App.isPlaced(p); });
-    var unplaced = shown.filter(function (p) { return !App.isPlaced(p); }).length;
-    var others = shown.length - unplaced - hotels.length;
-    var years = places.flatMap(function (p) { return p.business ? p.business.financials : []; })
+    var pinned = shown.filter(App.isPlaced);
+    var businesses = pinned.flatMap(function (p) { return p.businesses.filter(businessMatches); });
+    var hotels = businesses.filter(function (b) { return b.isHotel; });
+    var unplaced = shown.length - pinned.length;
+    var others = pinned.flatMap(function (p) { return p.empty.filter(emptyMatches); }).length;
+    var years = places.flatMap(function (p) { return p.businesses; }).filter(function (b) { return b.isHotel; })
+      .flatMap(function (b) { return b.financials; })
       .filter(function (f) { return f.revenue !== null; }).map(function (f) { return f.fiscal_year; });
     var parts = [el('strong', '', App.t('map.hotels', { n: hotels.length }))];
+    if (businesses.length > hotels.length) parts.push(App.t('map.businesses', { n: businesses.length - hotels.length }));
     if (others) parts.push(App.t('map.others', { n: others }));
     if (years.length && hotels.length) {
       var year = Math.max.apply(null, years);
       var sums = {};
       var missing = 0;
-      hotels.forEach(function (p) {
-        var f = p.business.financials.find(function (x) { return x.fiscal_year === year && x.revenue !== null; });
+      hotels.forEach(function (b) {
+        var f = b.financials.find(function (x) { return x.fiscal_year === year && x.revenue !== null; });
         if (f) sums[f.currency] = (sums[f.currency] || 0) + f.revenue; else missing++;
       });
       var amounts = Object.keys(sums).sort().map(function (c) { return ui.money(sums[c], c, true); });
@@ -128,30 +149,61 @@
     });
   }
 
+  // Brand or type first; the caller leaves out what is empty.
+  function facts(b) {
+    var h = b.hotel;
+    return (h ? [h.brand, h.stars && App.t('hotel.stars', { n: h.stars }), h.rooms && App.t('hotel.rooms', { n: h.rooms })]
+      : [App.t('business.' + b.business_type)]);
+  }
+
+  function badges(b) {
+    var keys = [];
+    if (b.hotel && b.hotel.status !== 'operating') keys.push('status.' + b.hotel.status);
+    if (b.hotel && b.hotel.is_group_placeholder) keys.push('hotel.group');
+    return keys.map(function (k) { return el('span', 'badge', App.t(k)); });
+  }
+
+  function businessCards(b) {
+    var figures = b.financials.filter(function (f) { return f.revenue !== null; })
+      .sort(function (x, y) { return y.fiscal_year - x.fiscal_year; });
+    return [
+      card('card.business', owners(b).concat(ui.valueRows(b.valuations))),
+      b.isHotel ? card('card.management', b.hotel && b.hotel.manager ? [row(ui.entity(b.hotel.manager))] : [ui.unknownRow()]) : '',
+      card('value.revenue', figures.length
+        ? figures.slice(0, 2).map(function (f) { return row(String(f.fiscal_year), ui.money(f.revenue, f.currency)); })
+        : [row(App.t('unknown'), undefined, 'is-unknown')])
+    ];
+  }
+
+  // A panel that opens and closes; it stays as it was when the language changes.
+  function fold(id, title, note, content) {
+    var node = el('details', 'fold', [el('summary', '', [el('span', 'fold-title', title), note ? el('span', 'muted', note) : '']), el('div', 'fold-inside', content)]);
+    node.open = unfolded.has(id);
+    node.addEventListener('toggle', function () { if (node.open) unfolded.add(id); else unfolded.delete(id); });
+    return node;
+  }
+
   function drawDetails() {
     if (!selected) return;
     var place = selected;
-    var hotel = place.hotel;
+    var list = place.businesses;
     var where = [place.city, place.country && place.country !== 'FR' ? place.country : null].filter(Boolean).join(', ');
-    var facts = [hotel ? hotel.brand : App.t('type.' + place.kind), where];
-    if (hotel && hotel.stars) facts.push(App.t('hotel.stars', { n: hotel.stars }));
-    if (hotel && hotel.rooms) facts.push(App.t('hotel.rooms', { n: hotel.rooms }));
-    var nodes = [ui.head(place.name, function () { select(null); }), el('div', 'muted', facts.filter(Boolean).join(' · '))];
-    if (hotel && hotel.status !== 'operating') nodes.push(el('span', 'badge', App.t('status.' + hotel.status)));
-    if (hotel && hotel.is_group_placeholder) nodes.push(el('span', 'badge', App.t('hotel.group')));
-
-    nodes.push(el('div', 'actions', ui.pageButton(hotel ? place.business.id : place.id)));
-    if (hotel) {
-      nodes.push(card('card.walls', buildingRows(place)));
-      nodes.push(card('card.business', owners(place.business).concat(ui.valueRows(place.business.valuations))));
-      nodes.push(card('card.management', hotel.manager ? [row(ui.entity(hotel.manager))] : [ui.unknownRow()]));
-      var figures = place.business.financials.filter(function (f) { return f.revenue !== null; })
-        .sort(function (a, b) { return b.fiscal_year - a.fiscal_year; });
-      nodes.push(card('value.revenue', figures.length
-        ? figures.slice(0, 2).map(function (f) { return row(String(f.fiscal_year), ui.money(f.revenue, f.currency)); })
-        : [row(App.t('unknown'), undefined, 'is-unknown')]));
+    var close = function () { select(null); };
+    function head(name, line) { return [ui.head(name, close), el('div', 'muted', line.filter(Boolean).join(' · '))]; }
+    var nodes;
+    if (list.length > 1) {
+      // Several businesses: one panel each, then the walls.
+      nodes = head(place.buildings[0].name, [where, App.t('map.here', { n: list.length })]).concat(list.map(function (b) {
+        var type = App.t('business.' + b.business_type);
+        return fold(b.id, b.name, type, [el('div', 'muted', facts(b).filter(function (x) { return x && x !== type; }).join(' · '))]
+          .concat(badges(b), el('div', 'actions', ui.pageButton(b.id)), businessCards(b)));
+      }), fold('walls', App.t('card.walls'), place.buildings.length > 1 ? String(place.buildings.length) : '', el('div', 'card', buildingRows(place))));
+    } else if (list.length) {
+      nodes = head(list[0].name, facts(list[0]).slice(0, 1).concat(where, facts(list[0]).slice(1)))
+        .concat(badges(list[0]), el('div', 'actions', ui.pageButton(list[0].id)), card('card.walls', buildingRows(place)), businessCards(list[0]));
     } else {
-      nodes.push(card('card.property', buildingRows(place)));
+      nodes = head(place.name, [App.t('type.' + place.buildings[0].real_asset_type), where])
+        .concat(place.buildings.length === 1 ? el('div', 'actions', ui.pageButton(place.buildings[0].id)) : [], card('card.property', buildingRows(place)));
     }
     panel.replaceChildren.apply(panel, nodes);
   }
@@ -164,8 +216,10 @@
     });
   }
 
-  function select(place) {
+  // unfold: the panel to open, if any.
+  function select(place, unfold) {
     var before = selected;
+    if (place !== before) unfolded = new Set(unfold ? [unfold] : []);
     selected = place;
     panel.hidden = !place;
     view.classList.toggle('has-details', Boolean(place));
@@ -225,8 +279,8 @@
     // carte.html?lieu=<id of a business or a building> opens that place.
     var wanted = new URLSearchParams(location.search).get('lieu');
     var place = wanted && places.filter(App.isPlaced).find(function (p) {
-      return (p.business && p.business.id === wanted) || p.buildings.some(function (b) { return b.id === wanted; });
+      return p.businesses.concat(p.buildings).some(function (x) { return x.id === wanted; });
     });
-    if (place) select(place);
+    if (place) select(place, place.businesses.some(function (b) { return b.id === wanted; }) ? wanted : 'walls');
   })();
 })();

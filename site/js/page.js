@@ -125,7 +125,7 @@
   }
 
   function managerCard(list) {
-    var managers = list.map(function (b) { return G.hotels.get(b.id); }).filter(Boolean);
+    var managers = list.filter(G.isHotel).map(function (b) { return G.hotels.get(b.id) || {}; });
     return managers.length ? ui.card('card.management', managers.map(function (h) {
       var m = h.manager_entity_id && G.thing(h.manager_entity_id);
       return row(ui.entity(m && m.data));
@@ -177,7 +177,7 @@
   function holderTiles(list) {
     var assets = list.filter(function (h) { return G.isAsset(h.thing); });
     var hotels = new Set();
-    assets.forEach(function (h) { G.businesses(h.thing).forEach(function (b) { if (G.hotels.has(b.id)) hotels.add(b.id); }); });
+    assets.forEach(function (h) { G.businesses(h.thing).forEach(function (b) { if (G.isHotel(b)) hotels.add(b.id); }); });
     var sums = {};
     assets.forEach(function (h) { if (h.part !== null) sums[h.value.currency] = (sums[h.value.currency] || 0) + h.part; });
     var missing = assets.filter(function (h) { return h.part === null; }).length;

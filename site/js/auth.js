@@ -109,4 +109,16 @@
       return null;
     }
   };
+
+  // Every row of a query, past the server's limit of 1000 a time.
+  // "query" builds a fresh, ordered query on each call.
+  App.all = async function (query) {
+    var rows = [];
+    for (;;) {
+      var result = await query().range(rows.length, rows.length + 999);
+      if (result.error) throw result.error;
+      rows = rows.concat(result.data);
+      if (result.data.length < 1000) return rows;
+    }
+  };
 })();

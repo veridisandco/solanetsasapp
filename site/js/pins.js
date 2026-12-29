@@ -26,34 +26,59 @@
   var VALUES = 'valuations(valuation_type, amount, currency, as_of_date)';
   var BUILDING = 'id, name, real_asset_type, city, country, latitude, longitude, ' + OWNERS + ', ' + VALUES;
 
-  // One place per hotel, at its main building, and one per other real asset.
-  // lat and lng are null for a hotel with no known location.
+  // One place per location: the businesses that share a building or an address, and their
+  // buildings; or a building or land without any business. Hotels come first in a place.
+  // lat and lng are null for a business with no known location.
   App.loadPlaces = async function () {
     var results = await Promise.all([
-      App.client.from('hotels').select('id, name, brand, rooms, stars, status, is_group_placeholder, manager:entities(id, name), ' +
-        'business:business_assets(id, financials(fiscal_year, revenue, currency), ' + OWNERS + ', ' + VALUES + ', ' +
-        'business_locations(is_main, end_date, building:real_assets(' + BUILDING + ')))').order('name'),
-      App.client.from('real_assets').select(BUILDING).neq('real_asset_type', 'hotel').order('name')
+      App.all(function () {
+        return App.client.from('business_assets').select('id, name, business_type, ' +
+          'hotel_details(brand, rooms, stars, status, is_group_placeholder, manager:entities(id, name)), ' +
+          'financials(fiscal_year, revenue, currency), ' + OWNERS + ', ' + VALUES + ', business_locations(is_main, end_date, real_asset_id)').order('id');
+      }),
+      App.all(function () { return App.client.from('real_assets').select(BUILDING).order('id'); })
     ]);
-    results.forEach(function (r) { if (r.error) throw r.error; });
+    var buildings = new Map(results[1].map(function (b) { return [b.id, b]; }));
+    var businesses = results[0].map(function (b) {
+      b.hotel = [].concat(b.hotel_details || [])[0] || null;   // its details, if recorded
+      b.isHotel = b.business_type === 'hotel';
+      b.buildings = b.business_locations.filter(function (l) { return !l.end_date && buildings.has(l.real_asset_id); })
+        .sort(function (x, y) { return y.is_main - x.is_main; }).map(function (l) { return buildings.get(l.real_asset_id); });
+      return b;
+    });
+    function byName(a, b) { return a.name.localeCompare(b.name, 'fr'); }
+    businesses.sort(function (a, b) { return b.isHotel - a.isHotel || byName(a, b); });
 
-    var hotelBuildings = new Set();
-    var places = results[0].data.map(function (hotel) {
-      var locations = hotel.business.business_locations
-        .filter(function (l) { return !l.end_date && l.building; })
-        .sort(function (a, b) { return b.is_main - a.is_main; });
-      var buildings = locations.map(function (l) { return l.building; });
-      buildings.forEach(function (b) { hotelBuildings.add(b.id); });
-      var main = locations.length && locations[0].is_main ? buildings[0] : {};
-      return { kind: 'hotel', id: hotel.id, name: hotel.name, city: main.city, country: main.country,
-        lat: main.latitude, lng: main.longitude, hotel: hotel, business: hotel.business, buildings: buildings };
+    // Buildings go together when a business uses both, or when they have the same address on the map.
+    var groups = new Map();   // building id -> the set of buildings it belongs with
+    function join(a, b) {
+      var from = groups.get(b.id);
+      var into = groups.get(a.id);
+      if (from !== into) from.forEach(function (x) { into.add(x); groups.set(x.id, into); });
+    }
+    var spots = new Map();
+    buildings.forEach(function (b) { groups.set(b.id, new Set([b])); });
+    buildings.forEach(function (b) {
+      if (!App.isPlaced({ lat: b.latitude, lng: b.longitude })) return;
+      var spot = b.latitude + ',' + b.longitude;
+      if (spots.has(spot)) join(spots.get(spot), b); else spots.set(spot, b);
     });
-    results[1].data.forEach(function (b) {
-      if (hotelBuildings.has(b.id)) return;
-      places.push({ kind: b.real_asset_type, id: b.id, name: b.name, city: b.city, country: b.country,
-        lat: b.latitude, lng: b.longitude, buildings: [b] });
+    businesses.forEach(function (b) { b.buildings.forEach(function (x) { join(b.buildings[0], x); }); });
+
+    function place(list, all) {
+      var main = all.find(function (b) { return App.isPlaced({ lat: b.latitude, lng: b.longitude }); }) || all[0] || {};
+      var used = new Set(list.flatMap(function (b) { return b.buildings; }));
+      return { name: list.length ? list.map(function (b) { return b.name; }).join(', ') : main.name,
+        city: main.city, country: main.country, lat: main.latitude, lng: main.longitude,
+        businesses: list, buildings: all, empty: all.filter(function (b) { return !used.has(b); }) };
+    }
+    var places = businesses.filter(function (b) { return !b.buildings.length; }).map(function (b) { return place([b], []); });
+    new Set(groups.values()).forEach(function (group) {
+      var list = businesses.filter(function (b) { return b.buildings.length && group.has(b.buildings[0]); });
+      // The main building of the first business comes first.
+      places.push(place(list, Array.from(new Set(list.flatMap(function (b) { return b.buildings; }).concat(Array.from(group).sort(byName))))));
     });
-    return places;
+    return places.sort(byName);
   };
 
   App.isPlaced = function (place) { return typeof place.lat === 'number' && typeof place.lng === 'number'; };

@@ -181,7 +181,7 @@
     var save = form.querySelector('[type="submit"]');
     save.disabled = true;
     try {
-      var known = await App.all(function () { return App.client.from('hotels').select('id, name').order('id'); });
+      var known = await App.all(function () { return App.client.from('business_assets').select('id, name').eq('business_type', 'hotel').order('id'); });
       if (known.some(function (h) { return ui.plain(h.name) === ui.plain(name); })) refuse('hotel.exists', 'hotel-name');
       else {
         await ask(App.client.rpc('add_hotel', {
