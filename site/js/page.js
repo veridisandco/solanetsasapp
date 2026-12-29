@@ -321,6 +321,11 @@
     };
   }
 
+  function tableButtons(t) {
+    return [hasOwners(t) ? button(App.t('owners.title'), '#associes', true) : '', held.length ? button(App.t('table.title'), '#tableau', true) : ''].filter(Boolean);
+  }
+  function hasOwners(t) { return t.kind === 'company' && G.get(G.linksByOwned, t.id).length > 0; }
+
   function company(t) {
     var list = holdings();
     var managed = Array.from(G.hotels.values()).filter(function (h) { return h.manager_entity_id === t.id; })
@@ -329,7 +334,7 @@
     return {
       kind: App.t('kind.company'), facts: [t.data.legal_form, t.data.siren && App.t('detail.siren', { number: t.data.siren }),
         t.data.total_shares && App.t('detail.shares', { n: t.data.total_shares })],
-      actions: held.length ? [button(App.t('page.table'), '#tableau', true)] : [],
+      actions: tableButtons(t),
       tiles: [yearTile(t.id, 'revenue'), yearTile(t.id, 'net_result'), yearTile(t.id, 'equity'), yearTile(t.id, 'debt'),
         valueTile(t, 'estimated')].concat(holderTiles(list)),
       cards: [ui.card('detail.shareholders', ownerBlock(t)), directCard(t.id), assetsCard(list), yearsCard(t.id, ['revenue', 'net_result']),
@@ -343,7 +348,7 @@
     var list = holdings();
     return {
       kind: App.t('kind.person'), facts: [t.data.family_branch && App.t('list.branch', { name: t.data.family_branch })],
-      actions: held.length ? [button(App.t('page.table'), '#tableau', true)] : [],
+      actions: tableButtons(t),
       tiles: holderTiles(list), cards: [wide(directCard(t.id)), assetsCard(list)]
     };
   }
@@ -387,6 +392,7 @@
       App.show('ready');
       App.onLang(function () { draw(t); });
       draw(t);
+      if (hasOwners(t)) App.owners.start(id);
       if (held && held.length) {
         App.table.start(id, held, paths);
         if (toTable) document.getElementById('tableau').scrollIntoView();

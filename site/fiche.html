@@ -52,6 +52,19 @@
     </section>
 
     <div data-state="ready" id="page" class="page" hidden></div>
+    <section id="associes" class="table-view is-narrow" aria-labelledby="owners-title" hidden>
+      <h2 id="owners-title" data-i18n="owners.title">Tableau des associés</h2>
+      <div class="toolbar">
+        <div class="toolbar-more">
+          <button type="button" class="chip" id="owners-open" data-i18n="table.open"></button>
+          <button type="button" class="chip" id="owners-close" data-i18n="table.close"></button>
+        </div>
+      </div>
+      <div class="grid-area">
+        <table class="grid"><thead><tr id="owners-head"></tr></thead><tbody id="owners-rows"></tbody></table>
+      </div>
+    </section>
+
     <section id="tableau" class="table-view" aria-labelledby="table-title" hidden>
       <h2 id="table-title" data-i18n="table.title">Tableau des participations</h2>
       <div class="toolbar">
@@ -87,6 +100,7 @@
   <script src="js/pins.js"></script>
   <script src="js/cards.js"></script>
   <script src="js/group.js"></script>
+  <script src="js/owners.js"></script>
   <script src="js/table.js"></script>
   <script src="js/page.js"></script>
 </body>

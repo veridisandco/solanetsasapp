@@ -70,6 +70,21 @@
   ui.buildingRow = function (asset) { return ui.row(ui.term('span', 'owner.building'), ui.asset(asset), 'is-value'); };
   ui.ownedBy = function () { return ui.term('h4', 'owner.by'); };
 
+  // Full ownership counts for both rights; the two are never added together.
+  ui.total = function (links, right) {
+    return links.reduce(function (sum, o) { return o.right_type === 'full_ownership' || o.right_type === right ? sum + (o.pct || 0) : sum; }, 0);
+  };
+
+  // What is missing to reach 100 %: [{ right_type, pct }], empty when a share is unknown.
+  ui.missing = function (links) {
+    if (!links.every(function (o) { return o.pct !== null && !o.partial && o.right_type !== 'mixed'; })) return [];
+    var use = ui.total(links, 'usufruct');
+    var bare = ui.total(links, 'bare_ownership');
+    var list = Math.abs(use - bare) < 0.01 ? [{ right_type: 'full_ownership', pct: 100 - use }]
+      : [{ right_type: 'usufruct', pct: 100 - use }, { right_type: 'bare_ownership', pct: 100 - bare }];
+    return list.filter(function (m) { return m.pct > 0.01; });
+  };
+
   // links: [{ owner, right_type, pct, partial, note }], all the owners of one thing.
   // restKey: the words for what is missing to reach 100 %; "unknown" by default.
   ui.ownerRows = function (links, restKey) {
@@ -79,21 +94,10 @@
       return ui.row(el('span', '', [ui.entity(o.owner)].concat(ui.right(o.right_type), company ? el('span', 'kind', ' · ' + App.t('owner.company')) : [], o.note || [])),
         ui.share(o.pct, o.partial));
     });
-    // Full ownership counts for both rights; the two are never added together.
-    function total(right) {
-      return links.reduce(function (sum, o) { return o.right_type === 'full_ownership' || o.right_type === right ? sum + (o.pct || 0) : sum; }, 0);
-    }
-    var use = total('usufruct');
-    var bare = total('bare_ownership');
-    function rest(value, right) {
-      if (value >= 99.99) return;
-      rows.push(ui.row(el('span', 'is-unknown', [restKey ? App.t(restKey) : ui.unknown()].concat(ui.right(right))), ui.percent(100 - value)));
-    }
-    if (links.every(function (o) { return o.pct !== null && !o.partial && o.right_type !== 'mixed'; })) {
-      if (Math.abs(use - bare) < 0.01) rest(use);
-      else { rest(use, 'usufruct'); rest(bare, 'bare_ownership'); }
-    }
-    if (Math.max(use, bare) > 100.01) rows.push(el('div', 'warning', App.t('over100')));
+    ui.missing(links).forEach(function (m) {
+      rows.push(ui.row(el('span', 'is-unknown', [restKey ? App.t(restKey) : ui.unknown()].concat(ui.right(m.right_type))), ui.percent(m.pct)));
+    });
+    if (Math.max(ui.total(links, 'usufruct'), ui.total(links, 'bare_ownership')) > 100.01) rows.push(el('div', 'warning', App.t('over100')));
     return rows;
   };
 
