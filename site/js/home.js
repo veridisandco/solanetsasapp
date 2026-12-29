@@ -34,6 +34,7 @@
   (async function () {
     var me = await App.guard();
     if (!me) return;
+    document.getElementById('admin-link').hidden = me.role !== 'admin';
 
     // A tile that cannot load stays without a figure instead of blocking the page.
     var results = await Promise.allSettled([App.loadPlaces(), count('person'), count('company')]);
