@@ -14,11 +14,10 @@
   function drawMap(places) {
     var L = window.L;
     if (!L) return;
-    var cfg = window.APP_CONFIG;
     var map = L.map('home-map', { zoomControl: false, dragging: false, touchZoom: false, doubleClickZoom: false,
       scrollWheelZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0.25 });
     map.attributionControl.setPrefix(false);
-    L.tileLayer(cfg.MAP_TILES, { attribution: cfg.MAP_ATTRIBUTION, maxZoom: 19, subdomains: 'abcd' }).addTo(map);
+    App.addBasemap(map);
     var points = places.map(function (p) { return [p.lat, p.lng]; });
     function frame() {
       map.invalidateSize({ animate: false });

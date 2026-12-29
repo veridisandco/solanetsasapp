@@ -4,9 +4,18 @@
 
   var App = window.App;
 
-  // One look for every pin for now. Change colours, shapes and sizes here only.
+  // One look for every pin for now. Change shapes and sizes here, colours in css/style.css (--pin).
   App.pinStyle = function (place, small) {
-    return { radius: small ? 5 : 8, weight: 1.5, color: '#33302E', fillColor: '#FCD0B1', fillOpacity: 0.95 };
+    return { className: 'pin', radius: small ? 5 : 8, weight: 1.5, fillOpacity: 0.95 };
+  };
+
+  // The basemap: light or dark with the rest of the page, also when the setting changes.
+  App.addBasemap = function (map) {
+    var cfg = window.APP_CONFIG;
+    var dark = window.matchMedia('(prefers-color-scheme: dark)');
+    function address() { return cfg.MAP_TILES.replace('{look}', dark.matches ? 'dark_all' : 'light_all'); }
+    var layer = window.L.tileLayer(address(), { attribution: cfg.MAP_ATTRIBUTION, maxZoom: 19, subdomains: 'abcd' }).addTo(map);
+    dark.addEventListener('change', function () { layer.setUrl(address()); });
   };
 
   function one(value) { return Array.isArray(value) ? value[0] : value; }
