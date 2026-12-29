@@ -249,9 +249,18 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .assets thead th { border: 0; color: var(--muted); font-size: 0.85rem; }
 .assets tr > :first-child { padding-left: 0; text-align: left; }
 .assets small { display: block; color: var(--muted); }
-.assets tr.how > td { padding: 0 0 10px; border: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.6; overflow-wrap: anywhere; }
-.how .share { color: var(--text); }
-.how .link-button { min-height: 32px; }
+.how { margin-top: 2px; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.how .link-button { min-height: 36px; }
+/* Window over the page: how an asset is held */
+.window { width: min(480px, 100vw - 24px); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--page); color: var(--text); }
+.window::backdrop { background: rgba(0, 0, 0, 0.5); }
+.window-inside { padding: 16px; }
+.window h2 { margin: 0; font-size: 1.7rem; overflow-wrap: anywhere; }
+.window h2:focus { outline: none; }
+.window .close { flex: none; width: var(--touch); height: var(--touch); margin: -8px -8px 0 0; border: 0; background: none; color: var(--muted); font-size: 1.6rem; cursor: pointer; }
+.window .is-total { margin-top: 12px; padding: 0 14px; }
+.chain { list-style: none; margin: 0; padding: 0; }
+.chain .step { padding-left: 12px; color: var(--muted); font-size: 0.9rem; }
 .tag { display: inline-block; padding: 0 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 0.85rem; font-weight: 600; }
 .place-map { position: relative; height: 240px; margin-top: 8px; border-radius: var(--radius); isolation: isolate; }
 
@@ -275,6 +284,7 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
   .tile { padding: 12px; }
   .tile .figure { font-size: 1.4rem; }
   .assets { font-size: 0.85rem; }
+  .how { font-size: 0.8rem; }
   .assets thead th { font-size: 0.8rem; }
   .assets th, .assets td { padding-left: 8px; }
 }

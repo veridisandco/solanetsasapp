@@ -189,38 +189,65 @@
     ];
   }
 
-  // How an asset is held: "Direct", or through which companies. The largest path shows,
-  // the others open with a button.
-  function pathLines(id) {
-    var routes = new Map();   // one per chain of companies; several rights may share it
-    paths.forEach(function (p) { if (p.owned_id === id) G.push(routes, p.path.join('/'), p); });
+  // The chains of companies that lead to an asset, the largest first; several rights may share one.
+  function routes(id) {
+    var byPath = new Map();
+    paths.forEach(function (p) { if (p.owned_id === id) G.push(byPath, p.path.join('/'), p); });
     function size(route) { return Math.max.apply(null, route.map(function (p) { return p.pct === null ? -1 : p.pct; })); }
-    var list = Array.from(routes.values()).sort(function (a, b) { return size(b) - size(a) || a[0].path.length - b[0].path.length; });
-    var lines = list.map(function (route) {
-      var between = route[0].path.slice(1, -1);
-      var text = between.length ? [App.t('path.via') + ' '].concat(between.flatMap(function (x, i) {
-        var t = G.thing(x);
-        return (i ? [' → '] : []).concat(ui.entity(t && t.data));
-      })) : [el('span', 'tag', App.t('path.direct'))];
-      // With a single path, its share is already in the table.
-      if (list.length > 1) text.push(' : ', el('span', 'share', route.slice().sort(G.sortRights).flatMap(function (p, i) {
-        return (i ? [' + '] : []).concat(ui.share(p.pct), ui.right(p.right_type));
-      })));
-      return el('div', '', text);
-    });
-    if (lines.length < 2) return lines;
-    var others = el('div', '', lines.slice(1));
-    others.hidden = true;
-    var more = el('button', 'link-button', App.t('path.more', { n: lines.length - 1 }));
+    return Array.from(byPath.values()).sort(function (a, b) { return size(b) - size(a) || a[0].path.length - b[0].path.length; });
+  }
+
+  // "30 % + 20 % (usufruit)"
+  function shares(list) {
+    return el('span', 'share', list.slice().sort(G.sortRights).flatMap(function (x, i) {
+      return (i ? [' + '] : []).concat(ui.share(x.pct, x.unknown_paths > 0), ui.right(x.right_type));
+    }));
+  }
+
+  // "Direct" or "Indirect", with a link to the window that shows how.
+  function heldHow(h) {
+    var list = routes(h.thing.id);
+    var direct = list.some(function (r) { return r[0].path.length === 2; });
+    var indirect = list.some(function (r) { return r[0].path.length > 2; });
+    var tag = el('span', direct && !indirect ? 'tag' : '', App.t(!indirect ? 'path.direct' : direct ? 'path.both' : 'path.indirect'));
+    if (!indirect) return el('div', 'how', tag);
+    var more = el('button', 'link-button', App.t('path.details'));
     more.type = 'button';
-    more.setAttribute('aria-expanded', 'false');
-    more.addEventListener('click', function () {
-      others.hidden = !others.hidden;
-      more.setAttribute('aria-expanded', String(!others.hidden));
-      more.textContent = others.hidden ? App.t('path.more', { n: lines.length - 1 }) : App.t('path.less');
+    more.setAttribute('aria-haspopup', 'dialog');
+    more.setAttribute('aria-label', App.t('path.details') + ' : ' + h.thing.name);
+    more.addEventListener('click', function () { showPaths(h, list); });
+    return el('div', 'how', [tag, ' · ', more]);
+  }
+
+  // One path, from the owner down to the asset, with the share held at each step.
+  function pathCard(route, number) {
+    var path = route[0].path;
+    var steps = path.flatMap(function (id, i) {
+      var t = G.thing(id);
+      var node = el('li', '', i === 0 ? el('strong', '', G.name(t)) : t && G.isAsset(t) ? ui.asset(t) : ui.entity(t && t.data));
+      if (!i) return [node];
+      var links = G.get(G.linksByOwner, path[i - 1]).filter(function (l) { return l.owned_id === id; });
+      return [el('li', 'step', ['↓ ', shares(links)]), node];
     });
-    lines[0].append('\u2003', more);
-    return [lines[0], others];
+    return el('section', 'card', [
+      el('h3', 'row', [el('span', '', path.length === 2 ? App.t('path.direct') : App.t('path.number', { n: number })), shares(route)]),
+      el('ol', 'chain', steps)
+    ]);
+  }
+
+  function showPaths(h, list) {
+    var dialog = el('dialog', 'window');
+    var close = function () { dialog.close(); dialog.remove(); };
+    var total = list.length > 1 ? [el('div', 'row is-total', [el('span', '', App.t('detail.total')), shares(h.rights)])] : [];
+    var inside = el('div', 'window-inside', [ui.head(h.thing.name, close),
+      el('div', 'muted', App.t('path.title', { name: box.querySelector('h1').textContent }))]
+      .concat(list.map(function (r, i) { return pathCard(r, i + 1); }), total));
+    dialog.append(inside);
+    dialog.setAttribute('aria-label', h.thing.name);
+    dialog.addEventListener('click', function (event) { if (event.target === dialog) close(); });   // outside the window
+    dialog.addEventListener('close', function () { dialog.remove(); });   // closed with the Escape key
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   function assetsCard(list) {
@@ -230,15 +257,13 @@
     function head(key) { var th = el('th', '', App.t(key)); th.scope = 'col'; return th; }
     var table = el('table', 'assets', [
       el('thead', '', el('tr', '', ['page.asset', 'page.held', 'value.estimated', 'page.shareof'].map(head))),
-      el('tbody', '', assets.flatMap(function (h) {
-        var th = el('th', '', [ui.asset(h.thing), el('small', '', G.subtitle(h.thing))]);
+      el('tbody', '', assets.map(function (h) {
+        var th = el('th', '', [ui.asset(h.thing), el('small', '', G.subtitle(h.thing)), heldHow(h)]);
         th.scope = 'row';
-        var how = el('td', '', pathLines(h.thing.id));
-        how.colSpan = 4;
-        return [el('tr', '', [th,
+        return el('tr', '', [th,
           el('td', '', h.rights.map(function (r) { return el('div', '', [ui.share(r.pct, r.unknown_paths > 0)].concat(ui.right(r.right_type))); })),
           el('td', '', h.value ? ui.money(h.value.amount, h.value.currency, true) : '—'),
-          el('td', '', h.part === null ? '—' : ui.money(h.part, h.value.currency, true))]), el('tr', 'how', how)];
+          el('td', '', h.part === null ? '—' : ui.money(h.part, h.value.currency, true))]);
       }))
     ]);
     return wide(ui.card('page.assets', el('div', 'scroll', table)));
