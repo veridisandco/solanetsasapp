@@ -6,6 +6,20 @@ Plain HTML, CSS and JavaScript with a Supabase backend.
 **Never commit real names, real figures, data files or secret keys.** Real data goes
 straight into Supabase. Everything in `supabase/seed.sql` is invented.
 
+## Site
+
+`site/` is the whole website and the only folder to publish. No build step.
+
+| File | Content |
+| --- | --- |
+| `site/js/config.js` | Supabase address, publishable key, map tiles |
+| `site/js/i18n.js` | Every wording, French (default) and English |
+| `site/js/auth.js` | Sign-in, access check, shared helpers |
+| `site/js/pins.js` | Places on the map, and the pin style in one place |
+
+The page addresses are worked out at run time, so the web address appears only in the
+hosting settings and in Supabase (Authentication, URL Configuration).
+
 ## Database
 
 | Path | Content |
