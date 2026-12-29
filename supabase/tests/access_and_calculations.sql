@@ -130,6 +130,29 @@ select t.fails('select * from public.entities', 'signed-out visitor is refused')
 select t.fails(format('select * from public.holding_paths(%L)', t.c(1)), 'signed-out visitor cannot calculate');
 reset role;
 
+\echo '--- favourite entities'
+set role authenticated;
+select t.login('admin@example.com');
+insert into public.favourite_entities (entity_id) values (t.c(1)), (t.c(9));
+select t.ok((select count(*) from public.favourite_entities) = 2, 'an admin keeps a list');
+select t.login('famille.nord@example.com');
+select t.ok((select count(*) from public.favourite_entities) = 0, 'nobody sees another list');
+insert into public.favourite_entities (entity_id) values (t.c(2));
+select t.ok((select count(*) from public.favourite_entities) = 1, 'a family user keeps their own');
+select t.fails(format('insert into public.favourite_entities (entity_id) values (%L)', t.c(9)), 'not an entity they cannot see');
+select t.login('admin@example.com');
+create temp table other as select id from public.users where email = 'famille.nord@example.com';
+grant select on other to authenticated;
+select t.fails(format('insert into public.favourite_entities (user_id, entity_id) values (%L, %L)', (select id from other), t.c(3)), 'nor on someone else''s list');
+delete from public.favourite_entities;
+select t.login('famille.nord@example.com');
+select t.ok((select count(*) from public.favourite_entities) = 1, 'emptying a list leaves the others');
+select t.login('staff@example.com');
+select t.fails(format('insert into public.favourite_entities (entity_id) values (%L)', t.c(1)), 'staff have no list');
+set role anon;
+select t.fails('select * from public.favourite_entities', 'signed-out visitor is refused');
+reset role;
+
 \echo '--- after changes'
 update public.users set is_active = false where email = 'famille.sud@example.com';
 set role authenticated;
@@ -177,5 +200,5 @@ select t.fails('select public.add_hotel(hotel_name => ''Intrus'')', 'family cann
 set role anon;
 select t.fails('select public.add_hotel(hotel_name => ''Intrus'')', 'signed-out visitor cannot add a hotel');
 reset role;
-select t.ok((select count(*) = 12 and bool_and(relrowsecurity) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'), 'row level security on all 12 tables');
+select t.ok((select count(*) = 13 and bool_and(relrowsecurity) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'), 'row level security on all 13 tables');
 \echo 'ALL CHECKS PASSED'

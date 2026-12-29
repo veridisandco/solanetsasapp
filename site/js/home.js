@@ -26,7 +26,7 @@
     }
     frame();
     places.forEach(function (p) {
-      App.pin(p, { small: true, interactive: false }).addTo(map);
+      App.pin(p, { small: true, interactive: false, gold: p.gold }).addTo(map);
     });
     window.addEventListener('resize', frame);
   }

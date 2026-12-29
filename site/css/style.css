@@ -6,7 +6,7 @@
   --text: #33302E; --muted: #625B56;
   --accent: #990F3D; --accent-hover: #7A0C31; --on-accent: #FFFFFF;
   --danger: #B42318; --danger-border: #E3A89F; --success: #1F6B3A;
-  --map: #E9E7E4; --mark: #990F3D; --pin: #990F3D; --pin-edge: #FFFFFF;
+  --map: #E9E7E4; --mark: #990F3D; --pin: #990F3D; --pin-gold: #D99A00; --pin-edge: #FFFFFF;
   --over-map: #33302E; --veil: rgba(255, 255, 255, 0.94); --veil-end: rgba(255, 255, 255, 0);
   --font-title: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -19,7 +19,7 @@
     --text: #EDE8DA; --muted: #A9B8AE;
     --accent: #C8A35F; --accent-hover: #D6B678; --on-accent: #0B2217;
     --danger: #F0A08F; --danger-border: #8C4A3E; --success: #A9D6B4;
-    --map: #262626; --mark: #BF8A24; --pin: #C8A35F; --pin-edge: #0E2A1E;
+    --map: #262626; --mark: #BF8A24; --pin: #D8486B; --pin-gold: #EBC04F; --pin-edge: #0E2A1E;
     --over-map: #EDE8DA; --veil: rgba(14, 42, 30, 0.95); --veil-end: rgba(14, 42, 30, 0);
     color-scheme: dark;
   }
@@ -92,9 +92,8 @@ a.home-tile { color: var(--text); text-decoration: none; }
 /* Pins: one look for every place for now. The outer box is the touch area. */
 .pin { display: flex; align-items: center; justify-content: center; }
 .pin::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--pin); border: 2px solid var(--pin-edge); box-shadow: 0 0 2px rgba(0, 0, 0, 0.4); }
-.pin.is-managed::before { background: var(--panel); border: 4px solid var(--pin); }
+.pin.is-gold::before { background: var(--pin-gold); }
 .pin.is-small::before { width: 12px; height: 12px; border-width: 1.5px; }
-.pin.is-small.is-managed::before { border-width: 3px; }
 .pin.is-selected::before { width: 24px; height: 24px; border-width: 4px; }
 
 /* Map page: fills the screen; details beside the map, or under it on a phone */
@@ -221,7 +220,12 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .link-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
 
 /* Admin page */
-.home-admin { margin: 16px 0 0; text-align: center; }
+.home-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; margin: 16px 0 0; }
+.add-line { display: flex; gap: 8px; align-items: end; margin: 0 0 16px; }
+.add-line .field { flex: 1; min-width: 0; margin: 0; }
+.add-line select { width: 100%; }
+.items button { flex: none; padding: 8px 16px; border: 0; border-left: 1px solid var(--border); background: none; color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+.items button:focus-visible { outline-offset: -3px; }
 .admin h3 { margin: 24px 0 12px; font-size: 1.1rem; }
 .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .form .field { min-width: 0; margin: 0; }

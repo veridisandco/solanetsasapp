@@ -273,7 +273,7 @@
     map.attributionControl.setPrefix(false);
     App.addBasemap(map);
     places.filter(App.isPlaced).forEach(function (place) {
-      var marker = App.pin(place, { managed: place.businesses.length > 0 && place.businesses.every(function (b) { return b.managedOnly; }) });
+      var marker = App.pin(place, { gold: place.gold });
       marker.on('click', function () { select(place); });
       marker.on('keypress', function (event) { if (event.originalEvent.key === 'Enter') select(place); });
       markers.set(place, marker);

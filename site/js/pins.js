@@ -4,11 +4,11 @@
 
   var App = window.App;
 
-  // Sizes and colours are under ".pin" in css/style.css; managed: a ring instead of a dot.
+  // Sizes and colours are under ".pin" in css/style.css; gold: linked to a favourite entity.
   App.pin = function (place, options) {
     var size = 32;
     return window.L.marker([place.lat, place.lng], {
-      icon: window.L.divIcon({ className: 'pin' + (options.small ? ' is-small' : '') + (options.managed ? ' is-managed' : ''), iconSize: [size, size] }),
+      icon: window.L.divIcon({ className: 'pin' + (options.small ? ' is-small' : '') + (options.gold ? ' is-gold' : ''), iconSize: [size, size] }),
       title: place.name, interactive: options.interactive !== false, keyboard: options.interactive !== false, riseOnHover: true
     });
   };
@@ -26,6 +26,21 @@
   var VALUES = 'valuations(valuation_type, amount, currency, as_of_date)';
   var BUILDING = 'id, name, real_asset_type, city, country, latitude, longitude, ' + OWNERS + ', ' + VALUES;
 
+  // The buildings and businesses held, directly or not, by the visitor's favourite entities.
+  // Display only: if the list cannot be read, the map simply has no gold pins.
+  App.favouriteAssets = async function () {
+    try {
+      var list = await App.client.from('favourite_entities').select('entity_id');
+      if (list.error) throw list.error;
+      var held = await Promise.all(list.data.map(function (f) {
+        return App.all(function () {
+          return App.client.rpc('effective_holdings', { root_id: f.entity_id }).select('owned_id, right_type').order('owned_id').order('right_type');
+        });
+      }));
+      return new Set(held.flat().map(function (h) { return h.owned_id; }));
+    } catch (error) { return new Set(); }
+  };
+
   // One place per location: the businesses that share a building or an address, and their
   // buildings; or a building or land without any business. Hotels come first in a place.
   // lat and lng are null for a business with no known location.
@@ -36,7 +51,8 @@
           'hotel_details(brand, rooms, stars, status, is_group_placeholder, manager:entities(id, name)), ' +
           'financials(fiscal_year, revenue, currency), ' + OWNERS + ', ' + VALUES + ', business_locations(is_main, end_date, real_asset_id)').order('id');
       }),
-      App.all(function () { return App.client.from('real_assets').select(BUILDING).order('id'); })
+      App.all(function () { return App.client.from('real_assets').select(BUILDING).order('id'); }),
+      App.favouriteAssets()
     ]);
     var buildings = new Map(results[1].map(function (b) { return [b.id, b]; }));
     var businesses = results[0].map(function (b) {
@@ -70,6 +86,7 @@
       var used = new Set(list.flatMap(function (b) { return b.buildings; }));
       return { name: list.length ? list.map(function (b) { return b.name; }).join(', ') : main.name,
         city: main.city, country: main.country, lat: main.latitude, lng: main.longitude,
+        gold: list.concat(all).some(function (x) { return results[2].has(x.id); }),
         businesses: list, buildings: all, empty: all.filter(function (b) { return !used.has(b); }) };
     }
     var places = businesses.filter(function (b) { return !b.buildings.length; }).map(function (b) { return place([b], []); });
