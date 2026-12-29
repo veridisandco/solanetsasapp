@@ -126,7 +126,7 @@
   function assetOwnerCard(key, list) {
     if (!list.length) return ui.card(key, [ui.unknownRow()]);
     return ui.card(key, list.flatMap(function (t) {
-      return (list.length > 1 ? [el('h4', '', name(t))] : []).concat(ui.ownerRows(ownerLinks(t.id)));
+      return (t.kind === 'real_asset' ? [ui.buildingRow(t)] : []).concat(ui.ownedBy(), ui.ownerRows(ownerLinks(t.id)));
     }));
   }
 

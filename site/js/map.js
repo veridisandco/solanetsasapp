@@ -117,15 +117,14 @@
   // ---- details ----
 
   function owners(asset) {
-    return ui.ownerRows(asset.asset_ownerships.filter(function (o) { return !o.end_date; })
-      .map(function (o) { return { owner: o.owner, right_type: o.right_type, pct: o.ownership_pct }; }));
+    return [ui.ownedBy()].concat(ui.ownerRows(asset.asset_ownerships.filter(function (o) { return !o.end_date; })
+      .map(function (o) { return { owner: o.owner, right_type: o.right_type, pct: o.ownership_pct }; })));
   }
 
   function buildingRows(place) {
     if (!place.buildings.length) return [ui.unknownRow()];
     return place.buildings.flatMap(function (b) {
-      var title = place.buildings.length > 1 ? [el('h4', '', b.name)] : [];
-      return title.concat(owners(b), ui.valueRows(b.valuations));
+      return [ui.buildingRow(b)].concat(owners(b), ui.valueRows(b.valuations));
     });
   }
 

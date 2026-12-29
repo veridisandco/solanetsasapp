@@ -233,7 +233,7 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .cards > .is-wide { grid-column: 1 / -1; }
 .block + .block { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
-.block > .block-title { font-weight: 600; }
+.kind { color: var(--muted); font-size: 0.85em; }
 .scroll { overflow-x: auto; }
 .assets { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 .assets th, .assets td { padding: 8px 0 8px 14px; border-top: 1px solid var(--border); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; vertical-align: top; }
