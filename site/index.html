@@ -53,7 +53,6 @@
 
     <div data-state="ready" class="home" hidden>
       <h1 id="hello" class="home-hello"></h1>
-      <!-- Each tile becomes a link when its page is built. -->
       <nav class="home-tiles" data-i18n-label="home.tiles">
         <a class="home-tile home-map-tile" href="carte.html">
           <div id="home-map" class="home-map" aria-hidden="true"></div>
@@ -62,16 +61,14 @@
             <span class="home-tile-sub"><span id="map-count"></span></span>
           </div>
         </a>
-        <div class="home-tile">
+        <a class="home-tile" href="personnes.html">
           <h2 class="home-tile-title" data-i18n="home.people">Personnes physiques</h2>
           <span class="home-tile-sub" id="people-count"></span>
-          <span class="home-tile-sub" data-i18n="home.soon"></span>
-        </div>
-        <div class="home-tile">
+        </a>
+        <a class="home-tile" href="societes.html">
           <h2 class="home-tile-title" data-i18n="home.companies">Personnes morales</h2>
           <span class="home-tile-sub" id="companies-count"></span>
-          <span class="home-tile-sub" data-i18n="home.soon"></span>
-        </div>
+        </a>
       </nav>
     </div>
   </main>
