@@ -19,7 +19,7 @@ straight into Supabase. Everything in `supabase/seed.sql` is invented.
 | `site/js/map.js` | Map page: filters, details, totals |
 | `site/js/cards.js` | Building blocks of the details panels, shared by the map and the table |
 | `site/js/list.js` | Lists of people and companies |
-| `site/js/table.js` | Table view: ownership tree, columns, details |
+| `site/js/table.js` | The table at the bottom of a dashboard: ownership tree, columns, details |
 | `site/js/group.js` | The whole group, loaded once: links, assets, figures, holding calculations upwards |
 | `site/js/page.js` | The page of one hotel, property, business, company or person |
 | `site/js/admin.js` | Admin page: users, "Add a hotel" |

@@ -9,6 +9,7 @@
   var ui = App.ui, el = ui.el, row = ui.row, G = App.group;
   var box = document.getElementById('page');
   var YEARS = 6;     // how many years the charts and the table show
+  var toTable = location.hash === '#tableau';   // read before signing in changes the address
   var held = null;   // what a company or person holds, from the database: [{ owned_id, right_type, pct, unknown_paths }]
 
   // ---- figures at the top ----
@@ -209,7 +210,7 @@
     var links = G.get(G.linksByOwner, id).filter(function (l) { return G.thing(l.owned_id) && !G.isAsset(G.thing(l.owned_id)); })
       .sort(function (a, b) { return G.byName(G.thing(a.owned_id), G.thing(b.owned_id)) || G.sortRights(a, b); });
     return ui.card('detail.holdings', links.length ? links.map(function (l) {
-      return row(el('span', '', [ui.entity(G.thing(l.owned_id).data)].concat(ui.right(l.right_type))), ui.share(l.pct));
+      return row(el('span', '', [ui.entity(G.thing(l.owned_id).data)].concat(ui.right(l.right_type), G.crossNote(id, l.owned_id))), ui.share(l.pct));
     }) : [row(App.t('detail.none'), undefined, 'is-unknown')]);
   }
 
@@ -265,7 +266,7 @@
     return {
       kind: App.t('kind.company'), facts: [t.data.legal_form, t.data.siren && App.t('detail.siren', { number: t.data.siren }),
         t.data.total_shares && App.t('detail.shares', { n: t.data.total_shares })],
-      actions: [],
+      actions: held.length ? [button(App.t('page.table'), '#tableau', true)] : [],
       tiles: [yearTile(t.id, 'revenue'), yearTile(t.id, 'net_result'), yearTile(t.id, 'equity'), yearTile(t.id, 'debt'),
         valueTile(t, 'estimated')].concat(holderTiles(list)),
       cards: [ui.card('detail.shareholders', ownerBlock(t)), directCard(t.id), assetsCard(list), yearsCard(t.id, ['revenue', 'net_result']),
@@ -279,7 +280,7 @@
     var list = holdings();
     return {
       kind: App.t('kind.person'), facts: [t.data.family_branch && App.t('list.branch', { name: t.data.family_branch })],
-      actions: [],
+      actions: held.length ? [button(App.t('page.table'), '#tableau', true)] : [],
       tiles: holderTiles(list), cards: [wide(directCard(t.id)), assetsCard(list)]
     };
   }
@@ -293,7 +294,6 @@
       el('p', 'eyebrow', page.kind), el('h1', '', t.name),
       el('div', 'muted', page.facts.filter(Boolean).join(' · '))
     ].concat((page.badges || []).map(function (b) { return el('span', 'badge', App.t(b)); }), [
-      G.isAsset(t) ? '' : ui.views(t.id, 'page'),
       page.actions.length ? el('div', 'actions', page.actions) : '',
       tiles.length ? el('div', 'tiles', tiles) : el('div', 'tiles'),
       el('div', 'cards', page.cards.filter(Boolean))
@@ -313,12 +313,22 @@
       await G.load();
       var t = G.thing(id);
       if (!t) { App.message('page-error', 'page.missing'); App.show('error'); return; }
-      if (!G.isAsset(t)) held = await App.all(function () {
-        return App.client.rpc('effective_holdings', { root_id: id }).order('owned_id').order('right_type');
-      });
+      var paths = [];
+      if (!G.isAsset(t)) {
+        var got = await Promise.all([
+          App.all(function () { return App.client.rpc('effective_holdings', { root_id: id }).order('owned_id').order('right_type'); }),
+          App.all(function () { return App.client.rpc('holding_paths', { root_id: id }).order('path').order('right_type').order('pct'); })
+        ]);
+        held = got[0];
+        paths = got[1];
+      }
       App.show('ready');
       App.onLang(function () { draw(t); });
       draw(t);
+      if (held && held.length) {
+        App.table.start(id, held, paths);
+        if (toTable) document.getElementById('tableau').scrollIntoView();
+      }
     } catch (error) {
       App.message('page-error', App.errorKey(error));
       App.show('error');

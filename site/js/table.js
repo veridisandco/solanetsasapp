@@ -1,17 +1,16 @@
-// Table view: who owns what, as an expandable tree starting from any person or company.
-// The address keeps the starting point: tableau.html?racine=<id>.
+// The table at the bottom of a dashboard: who owns what, as an expandable tree starting from
+// one person or company. App.table.start(id, holdings, paths) fills it; see page.js.
 (function () {
   'use strict';
 
   var App = window.App;
-  if (App.failed) { App.message('page-error', 'error.load'); App.show('error'); return; }
+  if (App.failed) return;
 
   var ui = App.ui, el = ui.el, row = ui.row;
   var G = App.group, get = G.get, push = G.push, thing = G.thing, isAsset = G.isAsset, name = G.name, byName = G.byName;
   var buildings = G.buildings, businesses = G.businesses, linksByOwner = G.linksByOwner, linksByOwned = G.linksByOwned;
-  var view = document.getElementById('app-view');
+  var view = document.getElementById('tableau');
   var panel = document.getElementById('details');
-  var rootSelect = document.getElementById('root');
   var search = document.getElementById('search');
   var body = document.getElementById('grid-rows');
 
@@ -22,7 +21,6 @@
   var show = { company: true, asset: true, people: false, outside: false };
   var sort = null;               // { id, down }
   var selected = null;           // id of the thing in the details panel
-  var request = 0;
 
   // ---- tree ----
 
@@ -315,7 +313,7 @@
     return list.sort(function (a, b) { return byName(thing(a.owned_id), thing(b.owned_id)); }).map(function (l) {
       var t = thing(l.owned_id);
       var label = isAsset(t) ? button('link-button', name(t), function () { select(t.id); }) : ui.entity(t.data);
-      return row(el('span', '', [label].concat(ui.right(l.right_type))), l.pct === null ? App.t('unknown.pct') : ui.percent(l.pct));
+      return row(el('span', '', [label].concat(ui.right(l.right_type), G.crossNote(id, t.id))), l.pct === null ? App.t('unknown.pct') : ui.percent(l.pct));
     });
   }
 
@@ -330,14 +328,7 @@
 
     var nodes = [ui.head(name(t), function () { select(null); }), el('div', 'muted', facts.filter(Boolean).join(' · '))];
     if (hotel && hotel.status !== 'operating') nodes.push(el('span', 'badge', App.t('status.' + hotel.status)));
-    var actions = el('div', 'actions', ui.pageButton(t.id));
-    if (!isAsset(t) && t.id !== rootId) {
-      var start = el('a', 'button quiet', App.t('detail.root'));
-      start.href = '?racine=' + encodeURIComponent(t.id);
-      start.setAttribute('data-root', t.id);
-      actions.append(start);
-    }
-    nodes.push(actions);
+    if (t.id !== rootId) nodes.push(el('div', 'actions', ui.pageButton(t.id)));
     if (totals.has(t.id)) nodes.push(pathCard(t));
     if (isAsset(t)) {
       nodes.push(G.ownerCard('card.walls', buildings(t)));
@@ -377,85 +368,11 @@
     }
   }
 
-  // ---- starting point ----
-
-  function fillRoots() {
-    var all = Array.from(G.things.values()).filter(function (t) { return !isAsset(t); }).sort(byName);
-    rootSelect.replaceChildren.apply(rootSelect, [['company', 'home.companies'], ['person', 'home.people']].map(function (g) {
-      var group = el('optgroup', '', all.filter(function (t) { return t.kind === g[0]; }).map(function (t) { return new Option(t.name, t.id); }));
-      group.label = App.t(g[1]);
-      return group;
-    }));
-    rootSelect.value = rootId || '';
-  }
-
-  function wantedRoot() {
-    var ids = [new URLSearchParams(location.search).get('racine'), window.APP_CONFIG.MAIN_HOLDING];
-    var first = rootSelect.options[0];
-    return ids.find(function (id) { var t = thing(id); return t && !isAsset(t); }) || (first && first.value);
-  }
-
-  async function start(id) {
-    var mine = ++request;
-    var got;
-    try {
-      got = await Promise.all([
-        App.all(function () { return App.client.rpc('effective_holdings', { root_id: id }).order('owned_id').order('right_type'); }),
-        App.all(function () { return App.client.rpc('holding_paths', { root_id: id }).order('path').order('right_type').order('pct'); })
-      ]);
-    } catch (error) {
-      if (mine !== request) return;
-      App.message('page-error', App.errorKey(error));
-      App.show('error');
-      return;
-    }
-    if (mine !== request) return;   // another starting point was chosen meanwhile
-    rootId = id;
-    rootSelect.value = id;
-    drawViews();
-    totals = new Map();
-    got[0].sort(G.sortRights).forEach(function (r) { push(totals, r.owned_id, r); });
-    paths = got[1];
-    open = new Set([id]);
-    search.value = '';
-    select(null);
-    draw();
-    document.getElementById('grid-area').scrollTo(0, 0);
-  }
-
-  function drawViews() { document.getElementById('views').replaceChildren(ui.views(rootId, 'table')); }
-
-  function goTo(id) {
-    history.pushState(null, '', '?racine=' + encodeURIComponent(id));
-    start(id);
-  }
-
   // ---- start ----
 
-  (async function () {
-    var me = await App.guard();
-    if (!me) return;
-    ui.role = me.role;
-    try { await G.load(); } catch (error) {
-      App.message('page-error', App.errorKey(error));
-      App.show('error');
-      return;
-    }
-    fillRoots();
-    var id = wantedRoot();
-    if (id) await start(id);
-    if (!rootId) { if (!id) { App.message('page-error', 'table.empty'); App.show('error'); } return; }
-    drawColumnChoice();
-    App.show('ready');
+  function redraw() { drawColumnChoice(); draw(); drawDetails(); }
 
-    rootSelect.addEventListener('change', function () { goTo(rootSelect.value); });
-    window.addEventListener('popstate', function () { start(wantedRoot()); });
-    document.addEventListener('click', function (event) {
-      var link = event.target.closest('a[data-root]');
-      if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault();
-      goTo(link.getAttribute('data-root'));
-    });
+  function listen() {
     search.addEventListener('input', draw);
     document.getElementById('open-all').addEventListener('click', function () {
       everyNode(node(rootId, null, null), []).forEach(function (n) { open.add(n.key); });
@@ -472,6 +389,19 @@
       columnsButton.setAttribute('aria-expanded', String(!box.hidden));
     });
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && selected) select(null); });
-    App.onLang(function () { fillRoots(); drawViews(); drawColumnChoice(); draw(); drawDetails(); });
-  })();
+    App.onLang(redraw);
+  }
+
+  App.table = {
+    // holdings and allPaths: what the database's effective_holdings() and holding_paths() say for this id.
+    start: function (id, holdings, allPaths) {
+      rootId = id;
+      holdings.slice().sort(G.sortRights).forEach(function (r) { push(totals, r.owned_id, r); });
+      paths = allPaths;
+      open.add(id);
+      listen();
+      redraw();
+      view.hidden = false;
+    }
+  };
 })();
