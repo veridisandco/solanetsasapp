@@ -7,18 +7,13 @@
   if (App.failed) { App.message('page-error', 'error.load'); App.show('error'); return; }
 
   var ui = App.ui, el = ui.el, row = ui.row;
+  var G = App.group, get = G.get, push = G.push, thing = G.thing, isAsset = G.isAsset, name = G.name, byName = G.byName;
+  var buildings = G.buildings, businesses = G.businesses, linksByOwner = G.linksByOwner, linksByOwned = G.linksByOwned;
   var view = document.getElementById('app-view');
   var panel = document.getElementById('details');
   var rootSelect = document.getElementById('root');
   var search = document.getElementById('search');
   var body = document.getElementById('grid-rows');
-
-  var MAX_LINKS = 15;            // as in the database's holding_paths()
-  var things = new Map();        // id -> { id, kind: company|person|real_asset|business_asset, name, data, values }
-  var linksByOwner = new Map();  // id -> current links it owns
-  var linksByOwned = new Map();
-  var hotels = new Map();        // business id -> hotel
-  var locations = [], leases = [], financials = [];
 
   var rootId = null;
   var totals = new Map();        // id -> [{ right_type, pct, unknown_paths }], from the database
@@ -29,64 +24,6 @@
   var selected = null;           // id of the thing in the details panel
   var request = 0;
 
-  // ---- data ----
-
-  function get(map, key) { return map.get(key) || []; }
-  function push(map, key, value) { if (map.has(key)) map.get(key).push(value); else map.set(key, [value]); }
-  function thing(id) { return things.get(id); }
-  function isAsset(t) { return t.kind === 'real_asset' || t.kind === 'business_asset'; }
-  function name(t) { return t ? t.name : ui.unknown(); }
-  function byName(a, b) { return name(a).localeCompare(name(b), 'fr'); }
-
-  async function load() {
-    function table(from, columns) {
-      return App.all(function () { return App.client.from(from).select(columns).order('id'); });
-    }
-    var data = await Promise.all([
-      table('entities', 'id, entity_type, name, first_name, legal_form, country, siren, total_shares'),
-      table('real_assets', 'id, name, real_asset_type, city, country'),
-      table('business_assets', 'id, name, business_type'),
-      table('current_links', 'id, owner_id, owned_id, right_type, pct, number_of_shares, amount_invested'),
-      table('valuations', 'id, company_id, real_asset_id, business_asset_id, valuation_type, amount, currency, as_of_date'),
-      table('hotels', 'id, business_asset_id, brand, rooms, stars, status, manager_entity_id'),
-      App.all(function () { return App.client.from('business_locations').select('id, business_asset_id, real_asset_id').is('end_date', null).order('id'); }),
-      App.all(function () { return App.client.from('leases').select('id, lease_type, landlord_entity_id, tenant_entity_id, real_asset_id, business_asset_id, annual_rent, currency').is('end_date', null).order('id'); }),
-      table('financials', 'id, entity_id, business_asset_id, fiscal_year, currency, revenue, ebitda, net_result, equity, total_assets, debt, dividends')
-    ]);
-    function add(list, kind) {
-      list.forEach(function (x) {
-        things.set(x.id, { id: x.id, kind: kind || x.entity_type, name: ui.fullName(x), data: x, values: [] });
-      });
-    }
-    add(data[0]);
-    add(data[1], 'real_asset');
-    add(data[2], 'business_asset');
-    data[3].forEach(function (l) { push(linksByOwner, l.owner_id, l); push(linksByOwned, l.owned_id, l); });
-    data[4].forEach(function (v) {
-      var t = thing(v.company_id || v.real_asset_id || v.business_asset_id);
-      if (t) t.values.push(v);
-    });
-    data[5].forEach(function (h) { hotels.set(h.business_asset_id, h); });
-    locations = data[6];
-    leases = data[7];
-    financials = data[8];
-  }
-
-  // The building(s) of a business, or the business(es) in a building.
-  function buildings(t) {
-    return t.kind === 'real_asset' ? [t] : locations.filter(function (l) { return l.business_asset_id === t.id; })
-      .map(function (l) { return thing(l.real_asset_id); }).filter(Boolean);
-  }
-  function businesses(t) {
-    return t.kind === 'business_asset' ? [t] : locations.filter(function (l) { return l.real_asset_id === t.id; })
-      .map(function (l) { return thing(l.business_asset_id); }).filter(Boolean);
-  }
-  function ownerNames(list) {
-    var ids = new Set();
-    list.forEach(function (t) { get(linksByOwned, t.id).forEach(function (l) { ids.add(l.owner_id); }); });
-    return Array.from(ids, function (id) { return name(thing(id)); }).join(', ') || ui.unknown();
-  }
-
   // ---- tree ----
 
   // One row per thing owned by a parent; several rights in it share the row.
@@ -96,7 +33,7 @@
   }
 
   function owned(n) {
-    if (n.coowner || n.path.length > MAX_LINKS) return [];
+    if (n.coowner || n.path.length > G.MAX_LINKS) return [];
     var groups = new Map();
     get(linksByOwner, n.id).forEach(function (l) {
       if (n.path.indexOf(l.owned_id) === -1 && thing(l.owned_id)) push(groups, l.owned_id, l);
@@ -181,10 +118,8 @@
     return known.length ? known.reduce(function (s, x) { return s + x[field]; }, 0) : null;
   }
   // One line per right: usufruct and bare ownership are never added together.
-  var RIGHTS = ['full_ownership', 'usufruct', 'bare_ownership', 'mixed'];
-  function sortRights(a, b) { return RIGHTS.indexOf(a.right_type) - RIGHTS.indexOf(b.right_type); }
   function byRight(list, write) {
-    return list.slice().sort(sortRights).map(function (x) { return el('div', '', [write(x)].concat(ui.right(x.right_type))); });
+    return list.slice().sort(G.sortRights).map(function (x) { return el('div', '', [write(x)].concat(ui.right(x.right_type))); });
   }
   function dash() { return el('span', 'muted', '—'); }
   function largest(list) { return list.length ? Math.max.apply(null, list.map(function (x) { return x === null ? -1 : x; })) : null; }
@@ -209,7 +144,7 @@
     };
   }
   function ownerColumn(id, list) {
-    function text(n) { return n.coowner || !isAsset(n.thing) || !list(n.thing).length ? null : ownerNames(list(n.thing)); }
+    function text(n) { return n.coowner || !isAsset(n.thing) || !list(n.thing).length ? null : G.ownerNames(list(n.thing)); }
     return { id: id, text: true, cell: function (n) { return text(n) || dash(); }, sort: text };
   }
 
@@ -266,13 +201,6 @@
 
   // ---- drawing the table ----
 
-  function subtitle(t) {
-    if (t.kind === 'company') return t.data.legal_form || '';
-    if (t.kind === 'real_asset') return App.t('card.walls') + ' · ' + App.t('type.' + t.data.real_asset_type);
-    if (t.kind === 'business_asset') return App.t('card.business') + ' · ' + App.t('business.' + t.data.business_type);
-    return '';
-  }
-
   function button(className, content, onClick) {
     var b = el('button', className, content);
     b.type = 'button';
@@ -320,7 +248,7 @@
       cell.append(toggle);
     }
     var label = button('open', name(n.thing), function () { select(n.id); });
-    var note = [n.coowner ? App.t('table.coowner') : '', subtitle(n.thing), n.flat ? App.t('table.at', { name: name(n.parent.thing) }) : ''];
+    var note = [n.coowner ? App.t('table.coowner') : '', G.subtitle(n.thing), n.flat ? App.t('table.at', { name: name(n.parent.thing) }) : ''];
     note = note.filter(Boolean).join(' · ');
     if (note) label.append(el('small', '', note));
     cell.append(label);
@@ -366,13 +294,6 @@
 
   // ---- details ----
 
-  function ownerLinks(id) {
-    return get(linksByOwned, id).map(function (l) {
-      var t = thing(l.owner_id);
-      return { owner: t && t.data, right_type: l.right_type, pct: l.pct };
-    });
-  }
-
   function pathCard(t) {
     var title = el('h3', '', App.t('detail.from', { name: name(thing(rootId)) }));
     var mine = paths.filter(function (p) { return p.owned_id === t.id; })
@@ -398,73 +319,41 @@
     });
   }
 
-  function assetOwnerCard(key, list) {
-    if (!list.length) return ui.card(key, [ui.unknownRow()]);
-    return ui.card(key, list.flatMap(function (t) {
-      return (list.length > 1 ? [el('h4', '', name(t))] : []).concat(ui.ownerRows(ownerLinks(t.id)));
-    }));
-  }
-
-  function leaseCard(t) {
-    var ids = buildings(t).concat(businesses(t)).map(function (x) { return x.id; });
-    var mine = leases.filter(function (l) { return ids.indexOf(l.real_asset_id || l.business_asset_id) !== -1; });
-    if (!mine.length) return ui.card('detail.lease', [ui.unknownRow()]);
-    function party(id) { return ui.entity(thing(id) && thing(id).data); }
-    return ui.card('detail.lease', mine.flatMap(function (l) {
-      return [ui.term('h4', 'lease.' + l.lease_type), row(ui.term('span', 'detail.landlord'), party(l.landlord_entity_id), 'is-value'),
-        row(ui.term('span', 'detail.tenant'), party(l.tenant_entity_id), 'is-value'),
-        row(ui.term('span', 'detail.rent'), l.annual_rent === null ? ui.unknown() : ui.money(l.annual_rent, l.currency), 'is-value')];
-    }));
-  }
-
-  function figuresCard(ids) {
-    var mine = financials.filter(function (f) { return ids.indexOf(f.entity_id || f.business_asset_id) !== -1; })
-      .sort(function (a, b) { return b.fiscal_year - a.fiscal_year; }).slice(0, 3);
-    if (!mine.length) return ui.card('card.figures', [ui.unknownRow()]);
-    var head = el('tr', '', [el('td')].concat(mine.map(function (f) { var th = el('th', '', String(f.fiscal_year)); th.scope = 'col'; return th; })));
-    var lines = ['revenue', 'ebitda', 'net_result', 'equity', 'total_assets', 'debt', 'dividends']
-      .filter(function (k) { return mine.some(function (f) { return f[k] !== null; }); })
-      .map(function (k) {
-        var th = el('th', '', ui.term('span', 'fin.' + k));
-        th.scope = 'row';
-        return el('tr', '', [th].concat(mine.map(function (f) { return el('td', '', f[k] === null ? '—' : ui.money(f[k], f.currency, true)); })));
-      });
-    return ui.card('card.figures', el('table', 'years', [el('thead', '', head), el('tbody', '', lines)]));
-  }
-
   function drawDetails() {
     var t = selected && thing(selected);
     if (!t) return;
     var d = t.data;
-    var hotel = t.kind === 'business_asset' ? hotels.get(t.id) : null;
-    var facts = isAsset(t) ? [subtitle(t), d.city] : [d.legal_form, d.siren && App.t('detail.siren', { number: d.siren }),
+    var hotel = t.kind === 'business_asset' ? G.hotels.get(t.id) : null;
+    var facts = isAsset(t) ? [G.subtitle(t), d.city] : [d.legal_form, d.siren && App.t('detail.siren', { number: d.siren }),
       d.total_shares && App.t('detail.shares', { n: d.total_shares })];
     if (hotel) facts = facts.concat([hotel.brand, hotel.stars && App.t('hotel.stars', { n: hotel.stars }), hotel.rooms && App.t('hotel.rooms', { n: hotel.rooms })]);
 
     var nodes = [ui.head(name(t), function () { select(null); }), el('div', 'muted', facts.filter(Boolean).join(' · '))];
     if (hotel && hotel.status !== 'operating') nodes.push(el('span', 'badge', App.t('status.' + hotel.status)));
+    var actions = el('div', 'actions', ui.pageButton(t.id));
     if (!isAsset(t) && t.id !== rootId) {
-      var start = ui.entity(d);
-      start.textContent = App.t('detail.root');
-      start.className = 'button';
-      nodes.push(start);
+      var start = el('a', 'button quiet', App.t('detail.root'));
+      start.href = '?racine=' + encodeURIComponent(t.id);
+      start.setAttribute('data-root', t.id);
+      actions.append(start);
     }
+    nodes.push(actions);
     if (totals.has(t.id)) nodes.push(pathCard(t));
     if (isAsset(t)) {
-      nodes.push(assetOwnerCard('card.walls', buildings(t)));
-      if (businesses(t).length) nodes.push(assetOwnerCard('card.business', businesses(t)));
-      nodes.push(leaseCard(t));
-      var managers = businesses(t).map(function (b) { return hotels.get(b.id); }).filter(Boolean);
+      nodes.push(G.ownerCard('card.walls', buildings(t)));
+      if (businesses(t).length) nodes.push(G.ownerCard('card.business', businesses(t)));
+      nodes.push(G.leaseCard(G.leasesOn(t)));
+      var managers = businesses(t).map(function (b) { return G.hotels.get(b.id); }).filter(Boolean);
       if (managers.length) nodes.push(ui.card('card.management', managers.map(function (h) {
         return row(ui.entity(h.manager_entity_id && thing(h.manager_entity_id) && thing(h.manager_entity_id).data));
       })));
     } else {
-      if (t.kind === 'company') nodes.push(ui.card('detail.shareholders', ui.ownerRows(ownerLinks(t.id))));
+      if (t.kind === 'company') nodes.push(ui.card('detail.shareholders', ui.ownerRows(G.ownerLinks(t.id))));
       nodes.push(ui.card('detail.holdings', holdingRows(t.id)));
     }
     if (t.kind !== 'person') {
       nodes.push(ui.card('card.values', ui.valueRows(t.values)));
-      if (t.kind !== 'real_asset') nodes.push(figuresCard([t.id]));
+      if (t.kind !== 'real_asset') nodes.push(G.figuresCard(t.id, 3));
     }
     panel.replaceChildren.apply(panel, nodes);
   }
@@ -491,7 +380,7 @@
   // ---- starting point ----
 
   function fillRoots() {
-    var all = Array.from(things.values()).filter(function (t) { return !isAsset(t); }).sort(byName);
+    var all = Array.from(G.things.values()).filter(function (t) { return !isAsset(t); }).sort(byName);
     rootSelect.replaceChildren.apply(rootSelect, [['company', 'home.companies'], ['person', 'home.people']].map(function (g) {
       var group = el('optgroup', '', all.filter(function (t) { return t.kind === g[0]; }).map(function (t) { return new Option(t.name, t.id); }));
       group.label = App.t(g[1]);
@@ -524,7 +413,7 @@
     rootId = id;
     rootSelect.value = id;
     totals = new Map();
-    got[0].sort(sortRights).forEach(function (r) { push(totals, r.owned_id, r); });
+    got[0].sort(G.sortRights).forEach(function (r) { push(totals, r.owned_id, r); });
     paths = got[1];
     open = new Set([id]);
     search.value = '';
@@ -544,7 +433,7 @@
     var me = await App.guard();
     if (!me) return;
     ui.role = me.role;
-    try { await load(); } catch (error) {
+    try { await G.load(); } catch (error) {
       App.message('page-error', App.errorKey(error));
       App.show('error');
       return;
