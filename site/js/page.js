@@ -174,7 +174,31 @@
     }).filter(Boolean);
   }
 
-  function holderTiles(list) {
+  // The hotels a company manages, itself or through companies it holds: [{ manager, hotels }], itself first.
+  function managedBy(t, list) {
+    return [t].concat(list.map(function (h) { return h.thing; }).filter(function (x) { return x.kind === 'company' && x.id !== t.id; }).sort(G.byName))
+      .map(function (m) {
+        return { manager: m, hotels: Array.from(G.hotels.values()).filter(function (h) { return h.manager_entity_id === m.id; })
+          .map(function (h) { return G.thing(h.business_asset_id); }).filter(Boolean).sort(G.byName) };
+      }).filter(function (x) { return x.hotels.length; });
+  }
+
+  function managedTile(groups) {
+    var hotels = groups.flatMap(function (x) { return x.hotels; });
+    var only = hotels.filter(function (b) { return G.managedOnly(b.id); }).length;
+    return hotels.length ? tile(App.t('tile.managed'), ui.number(hotels.length), [App.t('tile.managed.help'), only ? App.t('map.managed', { n: only }) : ''].filter(Boolean).join(', ')) : null;
+  }
+
+  function managedCard(t, groups) {
+    return ui.card('page.managed', groups.flatMap(function (x) {
+      return (x.manager === t ? [] : [el('h4', '', App.t('page.managed.by', { name: x.manager.name }))]).concat(x.hotels.map(function (b) {
+        return row(ui.asset(b), G.managedOnly(b.id) ? App.t('hotel.managed') : '');
+      }));
+    }));
+  }
+
+  // groups: the hotels it manages, for a company.
+  function holderTiles(list, groups) {
     var assets = list.filter(function (h) { return G.isAsset(h.thing); });
     var hotels = new Set();
     assets.forEach(function (h) { G.businesses(h.thing).forEach(function (b) { if (G.isHotel(b)) hotels.add(b.id); }); });
@@ -183,7 +207,8 @@
     var missing = assets.filter(function (h) { return h.part === null; }).length;
     var amounts = Object.keys(sums).sort().map(function (c) { return ui.money(sums[c], c, true); });
     return [
-      tile(App.t('tile.hotels'), ui.number(hotels.size), App.t('tile.hotels.help')),
+      hotels.size || !(groups && groups.length) ? tile(App.t('tile.hotels'), ui.number(hotels.size), App.t('tile.hotels.help')) : null,
+      groups ? managedTile(groups) : null,
       tile(App.t('tile.companies'), ui.number(list.length - assets.length), App.t('tile.companies.help')),
       assets.length ? tile(App.t('tile.valueshare'), amounts.join(' + ') || '—', missing ? App.t('tile.notcounted', { n: missing }) : '') : null
     ];
@@ -292,6 +317,7 @@
     facts.unshift(Array.from(new Set(buildings.map(function (b) { return b.data.city; }).filter(Boolean))).join(', '));
     var badges = [];
     if (hotel && hotel.status !== 'operating') badges.push('status.' + hotel.status);
+    if (G.managedOnly(t.id)) badges.unshift('hotel.managed');
     if (hotel && hotel.is_group_placeholder) badges.push('hotel.group');
     var revenue = G.get(G.financials, t.id).find(function (f) { return f.revenue !== null; });
     return {
@@ -328,17 +354,16 @@
 
   function company(t) {
     var list = holdings();
-    var managed = Array.from(G.hotels.values()).filter(function (h) { return h.manager_entity_id === t.id; })
-      .map(function (h) { return G.thing(h.business_asset_id); }).filter(Boolean).sort(G.byName);
+    var managed = managedBy(t, list);
     var leases = G.leasesOf(t.id);
     return {
       kind: App.t('kind.company'), facts: [t.data.legal_form, t.data.siren && App.t('detail.siren', { number: t.data.siren }),
         t.data.total_shares && App.t('detail.shares', { n: t.data.total_shares })],
       actions: tableButtons(t),
       tiles: [yearTile(t.id, 'revenue'), yearTile(t.id, 'net_result'), yearTile(t.id, 'equity'), yearTile(t.id, 'debt'),
-        valueTile(t, 'estimated')].concat(holderTiles(list)),
+        valueTile(t, 'estimated')].concat(holderTiles(list, managed)),
       cards: [ui.card('detail.shareholders', ownerBlock(t)), directCard(t.id), assetsCard(list), yearsCard(t.id, ['revenue', 'net_result']),
-        managed.length ? linksCard('page.managed', managed) : null, leases.length ? retitle(G.leaseCard(leases, true), 'page.leases') : null,
+        managed.length ? managedCard(t, managed) : null, leases.length ? retitle(G.leaseCard(leases, true), 'page.leases') : null,
         ui.card('page.values', ui.valueRows(t.values))]
     };
   }

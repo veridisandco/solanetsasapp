@@ -4,11 +4,11 @@
 
   var App = window.App;
 
-  // One look for every pin for now: its size and colours are under ".pin" in css/style.css.
+  // Sizes and colours are under ".pin" in css/style.css; managed: a ring instead of a dot.
   App.pin = function (place, options) {
     var size = 32;
     return window.L.marker([place.lat, place.lng], {
-      icon: window.L.divIcon({ className: 'pin' + (options.small ? ' is-small' : ''), iconSize: [size, size] }),
+      icon: window.L.divIcon({ className: 'pin' + (options.small ? ' is-small' : '') + (options.managed ? ' is-managed' : ''), iconSize: [size, size] }),
       title: place.name, interactive: options.interactive !== false, keyboard: options.interactive !== false, riseOnHover: true
     });
   };
