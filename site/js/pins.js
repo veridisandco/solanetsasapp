@@ -22,7 +22,7 @@
     dark.addEventListener('change', function () { layer.setUrl(address()); });
   };
 
-  var OWNERS = 'asset_ownerships(right_type, ownership_pct, end_date, owner:entities(id, name, first_name))';
+  var OWNERS = 'asset_ownerships(right_type, ownership_pct, end_date, owner:entities(id, entity_type, name, first_name))';
   var VALUES = 'valuations(valuation_type, amount, currency, as_of_date)';
   var BUILDING = 'id, name, real_asset_type, city, country, latitude, longitude, ' + OWNERS + ', ' + VALUES;
 

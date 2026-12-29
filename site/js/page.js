@@ -39,21 +39,13 @@
     return v && tile(el('span', '', [ui.term('span', 'value.' + kind), ' ' + v.as_of_date.slice(0, 4)]), ui.money(v.amount, v.currency, true));
   }
 
-  // What the main holding has in one or several assets.
-  function groupTile(list, key) {
-    var main = G.thing(window.APP_CONFIG.MAIN_HOLDING);
-    if (!main || !list.length) return null;
-    var texts = [];
-    list.forEach(function (t) {
-      var rights = G.get(G.holders(t.id), main.id);
-      var text = rights.length ? el('span', '', rights.flatMap(function (r, i) {
-        return (i ? [' + '] : []).concat(ui.share(r.pct, r.unknown_paths > 0), ui.right(r.right_type));
-      })) : el('span', '', App.t('tile.none'));
-      if (!texts.some(function (x) { return x.textContent === text.textContent; })) texts.push(text);
-    });
-    var figure = el('span', '', texts.flatMap(function (x, i) { return i ? [' / ', x] : [x]; }));
-    var made = tile(App.t(key, { name: main.name }), figure);
-    if (figure.textContent.length > 12) made.querySelector('.figure').classList.add('is-text');
+  // The direct owners of one or several assets, by name.
+  function ownerTile(list, key) {
+    var owners = new Map();
+    list.forEach(function (t) { G.ownerLinks(t.id).forEach(function (o) { if (o.owner) owners.set(o.owner.id, o.owner); }); });
+    if (!list.length || !owners.size) return tile(App.t(key), App.t('unknown'));
+    var made = tile(App.t(key), el('span', '', Array.from(owners.values()).flatMap(function (o, i) { return (i ? [', '] : []).concat(ui.entity(o)); })));
+    made.querySelector('.figure').classList.add('is-text');
     return made;
   }
 
@@ -111,10 +103,9 @@
   function wide(card) { card.classList.add('is-wide'); return card; }
 
   // Direct owners, then who is behind them when there are companies in between.
-  function ownerBlock(t, title) {
+  function ownerBlock(t) {
     var direct = G.ownerLinks(t.id);
-    var nodes = title ? [el('div', 'block-title', title)] : [];
-    nodes = nodes.concat(ui.ownerRows(direct));
+    var nodes = ui.ownerRows(direct);
     if (direct.some(function (o) { return o.owner && G.get(G.linksByOwned, o.owner.id).length; })) {
       nodes.push(el('h4', '', App.t('page.final')));
       nodes = nodes.concat(ui.ownerRows(G.finalOwners(t.id), ui.role === 'admin' ? 'page.rest' : 'page.rest.family'));
@@ -126,7 +117,7 @@
   function assetCard(key, list, here) {
     if (!list.length) return ui.card(key, [ui.unknownRow()]);
     return ui.card(key, list.map(function (t) {
-      return el('div', 'block', ownerBlock(t, t.id === here ? null : ui.asset(t)).concat(ui.valueRows(t.values)));
+      return el('div', 'block', (t.id === here ? [] : [ui.buildingRow(t)]).concat(ui.ownedBy(), ownerBlock(t), el('h4', '', App.t('page.values')), ui.valueRows(t.values)));
     }));
   }
 
@@ -246,7 +237,7 @@
         yearTile(t.id, 'revenue'),
         yearTile(t.id, 'ebitda', function (f) { return f.revenue > 0 ? App.t('tile.margin', { pct: ui.percent(Math.round(1000 * f.ebitda / f.revenue) / 10) }) : ''; }),
         hotel && hotel.rooms && revenue ? tile(App.t('tile.perroom') + ' ' + revenue.fiscal_year, ui.money(revenue.revenue / hotel.rooms, revenue.currency)) : null,
-        groupTile(buildings, 'tile.share.walls'), groupTile([t], 'tile.share.business')
+        ownerTile(buildings, 'tile.owner.walls'), ownerTile([t], 'tile.owner.business')
       ],
       cards: [assetCard('card.walls', buildings), assetCard('card.business', [t], t.id), yearsCard(t.id, ['revenue', 'ebitda']),
         managerCard([t]), G.leaseCard(G.leasesOn(t)), whereCard(buildings)]
@@ -259,7 +250,7 @@
     return {
       kind: G.subtitle(t), facts: [t.data.city], places: [t],
       actions: placed(t) ? [button(App.t('page.map'), 'carte.html?lieu=' + encodeURIComponent(t.id), true)] : [],
-      tiles: [valueTile(t, 'estimated'), valueTile(t, 'book'), groupTile([t], 'tile.share')]
+      tiles: [valueTile(t, 'estimated'), valueTile(t, 'book'), ownerTile([t], 'owner.by')]
         .concat(rents.map(function (l) { return tile(App.t('tile.rent'), ui.money(l.annual_rent, l.currency)); })),
       cards: [assetCard('card.property', [t], t.id), inside.length || t.data.real_asset_type === 'hotel' ? linksCard('page.occupants', inside, 'unknown') : null,
         G.leaseCard(G.leasesOn(t)), whereCard([t])]

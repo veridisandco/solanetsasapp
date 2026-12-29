@@ -65,12 +65,17 @@
     return text;
   };
 
+  // Which building a card is about, so that its name is not read as an owner.
+  ui.buildingRow = function (asset) { return ui.row(ui.term('span', 'owner.building'), ui.asset(asset), 'is-value'); };
+  ui.ownedBy = function () { return ui.term('h4', 'owner.by'); };
+
   // links: [{ owner, right_type, pct, partial }], all the owners of one thing.
   // restKey: the words for what is missing to reach 100 %; "unknown" by default.
   ui.ownerRows = function (links, restKey) {
     if (!links.length) return [ui.unknownRow()];
     var rows = links.slice().sort(function (a, b) { return (b.pct || 0) - (a.pct || 0); }).map(function (o) {
-      return ui.row(el('span', '', [ui.entity(o.owner)].concat(ui.right(o.right_type))),
+      var company = o.owner && o.owner.entity_type === 'company';
+      return ui.row(el('span', '', [ui.entity(o.owner)].concat(ui.right(o.right_type), company ? el('span', 'kind', ' · ' + App.t('owner.company')) : [])),
         ui.share(o.pct, o.partial));
     });
     // Full ownership counts for both rights; the two are never added together.
