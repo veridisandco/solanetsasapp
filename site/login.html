@@ -8,6 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.basemaps.cartocdn.com; connect-src https://uwgwozheiptfkgevhgqe.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
   <title>Solanet</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Figtree:wght@400;500;600&display=swap">
@@ -17,7 +18,7 @@
   <a class="skip-link" href="#main" data-i18n="skip">Aller au contenu</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <span class="brand"><img src="favicon.svg" alt="" width="36" height="36"><span data-i18n="app.name">Solanet</span></span>
+      <span class="brand"><img src="logo.svg" alt="" width="44" height="44"><span data-i18n="app.name">Solanet</span></span>
       <div class="lang" role="group" data-i18n-label="lang.label">
         <button type="button" data-lang="fr" lang="fr" title="Français">FR</button>
         <button type="button" data-lang="en" lang="en" title="English">EN</button>
@@ -26,6 +27,7 @@
   </header>
 
   <main id="main" class="narrow">
+    <img class="login-logo" src="logo.svg" alt="" width="128" height="128">
     <h1 data-i18n="login.title">Connexion</h1>
     <noscript><p class="message error">Cette page a besoin de JavaScript.</p></noscript>
     <div id="error" class="message error" role="alert"></div>

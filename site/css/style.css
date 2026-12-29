@@ -1,13 +1,14 @@
-/* Warm salmon brown and gold; layout after the Nines members' site. */
+/* A light salmon (#FCD0B1, twice as light), with claret.
+   Layout after the Nines members' site. */
 :root {
-  --page: #73584C; --panel: #5E473D; --border: #957567;
-  --text: #FBF3EA; --muted: #EADBD0;
-  --brass: #F5D59D; --brass-hover: #FAE3BA; --on-brass: #3A2A23;
-  --danger: #FFD3C7; --danger-border: #D98F7C; --success: #D3EDCF;
+  --page: #FEE8D8; --panel: #FFFFFF; --border: #EBC9B0; --field-border: #8F7F74;
+  --text: #33302E; --muted: #625B56;
+  --accent: #990F3D; --accent-hover: #7A0C31; --on-accent: #FFFFFF;
+  --danger: #B42318; --danger-border: #E3A89F; --success: #1F6B3A;
   --font-title: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 10px; --touch: 44px;
-  color-scheme: dark;
+  color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -16,10 +17,10 @@ body { margin: 0; min-height: 100vh; background: var(--page); color: var(--text)
 h1, h2 { font-family: var(--font-title); font-weight: 600; line-height: 1.15; margin: 0 0 0.5em; }
 h1 { font-size: clamp(2rem, 6vw, 2.75rem); }
 p { margin: 0 0 1em; }
-a { color: var(--brass); }
+a { color: var(--accent); }
 .muted { color: var(--muted); }
-:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; border-radius: 4px; }
-.skip-link { position: absolute; left: 16px; top: -100px; z-index: 100; padding: 10px 16px; border-radius: var(--radius); background: var(--brass); color: var(--on-brass); font-weight: 600; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.skip-link { position: absolute; left: 16px; top: -100px; z-index: 100; padding: 10px 16px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .skip-link:focus { top: 16px; }
 
 /* Layout */
@@ -29,23 +30,24 @@ a { color: var(--brass); }
 .header-actions { display: flex; align-items: center; gap: 4px; }
 main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
 main.narrow { max-width: 480px; }
+.login-logo { display: block; width: 128px; height: 128px; margin: 0 auto 24px; }
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
 
 /* Language switch */
 .lang { display: flex; }
 .lang button { min-width: var(--touch); min-height: var(--touch); border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
-.lang button[aria-pressed="true"] { color: var(--brass); text-decoration: underline; text-underline-offset: 5px; }
+.lang button[aria-pressed="true"] { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
 
 /* Buttons and forms */
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch); padding: 10px 20px; border: 1px solid var(--brass); border-radius: var(--radius); background: var(--brass); color: var(--on-brass); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
-.button:hover { background: var(--brass-hover); border-color: var(--brass-hover); }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch); padding: 10px 20px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .button.link { padding: 8px; border-color: transparent; background: none; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
 .button.link:hover { color: var(--text); }
 .button.full { width: 100%; }
 .button[disabled] { opacity: 0.5; cursor: not-allowed; }
 .field { margin-bottom: 16px; }
 .field label { display: block; margin-bottom: 6px; font-weight: 500; }
-input { width: 100%; height: 48px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--page); color: var(--text); font: inherit; }
+input { width: 100%; height: 48px; padding: 10px 12px; border: 1px solid var(--field-border); border-radius: var(--radius); background: var(--panel); color: var(--text); font: inherit; }
 
 /* Messages */
 .message { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); overflow-wrap: anywhere; }
@@ -53,7 +55,7 @@ input { width: 100%; height: 48px; padding: 10px 12px; border: 1px solid var(--b
 .message.error { border-color: var(--danger-border); color: var(--danger); }
 .message.success { color: var(--success); }
 .loading { display: flex; align-items: center; gap: 12px; padding: 24px 0; color: var(--muted); }
-.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--brass); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 
@@ -66,5 +68,6 @@ input { width: 100%; height: 48px; padding: 10px 12px; border: 1px solid var(--b
 .home-tile-sub { color: var(--muted); font-size: 0.85rem; }
 .home-map-tile { grid-column: 1 / -1; min-height: clamp(260px, 45vh, 380px); padding: 0; isolation: isolate; }
 .home-map { position: absolute; inset: 0; pointer-events: none; background: #262626; }
-.home-map .leaflet-control-attribution { background: rgba(94, 71, 61, 0.8); color: var(--muted); font-size: 9px; }
-.home-tile-label { position: relative; z-index: 500; display: flex; flex-direction: column; margin-top: auto; padding: 32px 16px 12px; background: linear-gradient(to top, rgba(94, 71, 61, 0.95), rgba(94, 71, 61, 0)); }
+.home-map .leaflet-control-attribution { background: rgba(38, 38, 38, 0.7); color: #D9D2CC; font-size: 9px; }
+.home-tile-label { position: relative; z-index: 500; display: flex; flex-direction: column; margin-top: auto; padding: 32px 16px 12px; background: linear-gradient(to top, rgba(20, 18, 17, 0.9), rgba(20, 18, 17, 0)); }
+.home-tile-label, .home-tile-label .home-tile-sub { color: #FFF8F2; }   /* over the dark map */
