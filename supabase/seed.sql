@@ -207,7 +207,3 @@ insert into public.hotel_details (business_asset_id, brand, rooms, stars, manage
   ('40000000-0000-0000-0000-000000000012', 'Marque Fictive', 88,  3, '20000000-0000-0000-0000-000000000005'),
   ('40000000-0000-0000-0000-000000000013', null,             40,  3, '20000000-0000-0000-0000-000000000005'),
   ('40000000-0000-0000-0000-000000000014', null,             64,  4, '20000000-0000-0000-0000-000000000005');
-
--- The holdings of interest: what they own, directly or not, has a full pin on the map.
-update public.entities set is_main_holding = true
-where id in ('20000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000009');
