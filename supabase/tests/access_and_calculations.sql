@@ -48,7 +48,7 @@ select t.fails('update public.entities set is_restricted = true where entity_typ
 \echo '--- calculations (as admin, against hand calculations)'
 set role authenticated;
 select t.login('admin@example.com');
-select t.ok((select count(*) from public.entities) = 18, 'admin sees every entity');
+select t.ok((select count(*) from public.entities) = 21, 'admin sees every entity');
 -- 50 + 80*30 + 90*20 = 92
 select t.ok(t.eff(t.c(1), t.c(4)) = 92, 'Holding in Invest = 92 %, three paths');
 -- 90 + (50 + 80*30)*10 = 97.4
@@ -93,7 +93,7 @@ select t.ok(not exists (select 1 from public.financials where business_asset_id 
 select t.ok(not exists (select 1 from public.real_assets where id = t.r(7)), 'its building hidden even with no recorded owner');
 select t.ok(exists (select 1 from public.hotel_details where business_asset_id = t.b(2)), 'hotel also held through the group stays visible');
 select t.ok(exists (select 1 from public.hotel_details where business_asset_id = t.b(4)), 'hotel with unknown owners stays visible');
-select t.ok((select count(*) from public.hotel_details) = 5, 'sees 5 of 6 hotels');
+select t.ok((select count(*) from public.hotel_details) = 12, 'sees 12 of 13 hotels');
 select t.ok(not exists (select 1 from public.holding_paths(t.p(5))) and not exists (select 1 from public.holding_paths(t.c(9))), 'calculations leak nothing');
 select t.ok(t.eff(t.p(1), t.c(6)) = 25.44, 'own percentages are right');
 select t.ok((select count(*) from public.users) = 1, 'sees only own user row');
@@ -105,17 +105,17 @@ with u as (delete from public.valuations returning 1) select t.ok(count(*) = 0, 
 \echo '--- family, Sud branch, with rights in the restricted holding'
 select t.login('famille.sud@example.com');
 select t.ok((select count(*) from public.financials where entity_id = t.c(9)) = 2, 'sees its figures');
-select t.ok((select count(*) from public.hotel_details) = 6, 'sees all 6 hotels');
+select t.ok((select count(*) from public.hotel_details) = 13, 'sees all 13 hotels');
 select t.ok(not exists (select 1 from public.share_ownerships where owner_entity_id in (t.p(1), t.p(2))), 'does not see Nord personal holdings');
 
 \echo '--- family, Sud branch, without rights in it'
 select t.login('gaelle@example.com');
 select t.ok(not exists (select 1 from public.entities where id = t.c(9)), 'restricted holding hidden');
-select t.ok((select count(*) from public.hotel_details) = 5, 'sees 5 of 6 hotels');
+select t.ok((select count(*) from public.hotel_details) = 12, 'sees 12 of 13 hotels');
 
 \echo '--- other accounts'
 select t.login('sans.fiche@example.com');
-select t.ok((select count(*) from public.hotel_details) = 5 and exists (select 1 from public.entities where id = t.c(1)), 'family user with no person: group only');
+select t.ok((select count(*) from public.hotel_details) = 12 and exists (select 1 from public.entities where id = t.c(1)), 'family user with no person: group only');
 select t.ok(not exists (select 1 from public.share_ownerships s join public.entities e on e.id = s.owner_entity_id where e.entity_type = 'person'), '... and no personal holdings');
 create temp table seen (who text, n bigint);
 select t.login('staff@example.com');

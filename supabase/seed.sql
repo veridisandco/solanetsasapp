@@ -147,3 +147,63 @@ insert into public.users (email, role, entity_id) values
   ('admin@example.com',       'admin',  null),
   ('famille.nord@example.com', 'family', '10000000-0000-0000-0000-000000000001'),
   ('famille.sud@example.com',  'family', '10000000-0000-0000-0000-000000000005');
+
+-- Management only: seven hotels run by Azur Gestion Fictive, whose murs and fonds
+-- belong to outside companies with no link to the family.
+insert into public.entities (id, entity_type, name, legal_form, country) values
+  ('20000000-0000-0000-0000-000000000011', 'company', 'Foncière Imaginaire', 'SCI', 'FR'),
+  ('20000000-0000-0000-0000-000000000012', 'company', 'Hôtelière Inventée',  'SAS', 'FR'),
+  ('20000000-0000-0000-0000-000000000013', 'company', 'Investisseur Fictif', 'SAS', 'FR');
+
+insert into public.real_assets (id, name, real_asset_type, city, country, latitude, longitude) values
+  ('30000000-0000-0000-0000-000000000010', 'Immeuble du Canal',      'hotel', 'Toulouse',   'FR', 43.6045, 1.4440),
+  ('30000000-0000-0000-0000-000000000011', 'Immeuble de la Loire',   'hotel', 'Nantes',     'FR', 47.2184, -1.5536),
+  ('30000000-0000-0000-0000-000000000012', 'Immeuble du Marché',     'hotel', 'Strasbourg', 'FR', 48.5734, 7.7521),
+  ('30000000-0000-0000-0000-000000000013', 'Immeuble de la Plage',   'hotel', 'Biarritz',   'FR', 43.4832, -1.5586),
+  ('30000000-0000-0000-0000-000000000014', 'Immeuble du Parc',       'hotel', 'Rennes',     'FR', 48.1173, -1.6778),
+  ('30000000-0000-0000-0000-000000000015', 'Immeuble des Remparts',  'hotel', 'Dijon',      'FR', 47.3220, 5.0415),
+  ('30000000-0000-0000-0000-000000000016', 'Immeuble de la Falaise', 'hotel', 'Le Havre',   'FR', 49.4944, 0.1079);
+
+insert into public.business_assets (id, name, business_type, country) values
+  ('40000000-0000-0000-0000-000000000008', 'Hôtel du Canal',      'hotel', 'FR'),
+  ('40000000-0000-0000-0000-000000000009', 'Hôtel de la Loire',   'hotel', 'FR'),
+  ('40000000-0000-0000-0000-000000000010', 'Hôtel du Marché',     'hotel', 'FR'),
+  ('40000000-0000-0000-0000-000000000011', 'Hôtel de la Plage',   'hotel', 'FR'),
+  ('40000000-0000-0000-0000-000000000012', 'Hôtel du Parc',       'hotel', 'FR'),
+  ('40000000-0000-0000-0000-000000000013', 'Hôtel des Remparts',  'hotel', 'FR'),
+  ('40000000-0000-0000-0000-000000000014', 'Hôtel de la Falaise', 'hotel', 'FR');
+
+-- Four have one owner for both, three have a different owner for each.
+insert into public.asset_ownerships (owner_entity_id, real_asset_id, business_asset_id, right_type, ownership_pct, confidence) values
+  ('20000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000010', null, 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000011', null, 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000012', null, 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000013', null, 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000014', null, 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000015', null, 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000016', null, 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000012', null, '40000000-0000-0000-0000-000000000008', 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000012', null, '40000000-0000-0000-0000-000000000009', 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000013', null, '40000000-0000-0000-0000-000000000010', 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000013', null, '40000000-0000-0000-0000-000000000011', 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000012', null, '40000000-0000-0000-0000-000000000012', 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000012', null, '40000000-0000-0000-0000-000000000013', 'full_ownership', 100, 'confirmed'),
+  ('20000000-0000-0000-0000-000000000013', null, '40000000-0000-0000-0000-000000000014', 'full_ownership', 100, 'confirmed');
+
+insert into public.business_locations (business_asset_id, real_asset_id, is_main) values
+  ('40000000-0000-0000-0000-000000000008', '30000000-0000-0000-0000-000000000010', true),
+  ('40000000-0000-0000-0000-000000000009', '30000000-0000-0000-0000-000000000011', true),
+  ('40000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000012', true),
+  ('40000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000013', true),
+  ('40000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000014', true),
+  ('40000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000015', true),
+  ('40000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000016', true);
+
+insert into public.hotel_details (business_asset_id, brand, rooms, stars, manager_entity_id) values
+  ('40000000-0000-0000-0000-000000000008', 'Marque Fictive', 95,  4, '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000009', 'Marque Fictive', 120, 3, '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000010', null,             58,  4, '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000011', null,             72,  4, '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000012', 'Marque Fictive', 88,  3, '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000013', null,             40,  3, '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000014', null,             64,  4, '20000000-0000-0000-0000-000000000005');
