@@ -162,13 +162,12 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 @media (hover: hover) { .items a:hover { color: var(--accent); } }
 
 /* Table at the bottom of a dashboard, wider than the rest of the page; its details slide over */
-.table-view { --width: min(1500px, 100vw - 48px); position: relative; left: 50%; width: var(--width); margin: 32px 0 0 calc(var(--width) / -2); scroll-margin-top: 84px; }
+.table-view { margin: 32px 0 0; scroll-margin-top: 84px; }
 .table-view .toolbar { padding: 8px 0 12px; border: 0; }
 .table-view .grid-area { max-height: calc(100vh - 110px); border: 1px solid var(--border); border-radius: var(--radius); }
 .table-view .details { position: fixed; z-index: 70; top: 0; right: 0; bottom: 0; background: var(--page); box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15); }
-.table-view.is-narrow { left: 0; width: auto; margin: 32px 0 0; }
-.is-narrow .grid thead th { height: var(--touch); color: var(--muted); font-weight: 600; }
-.is-narrow .toolbar-more { margin-top: 0; }
+.is-simple .grid thead th { height: var(--touch); color: var(--muted); font-weight: 600; }
+.is-simple .toolbar-more { margin-top: 0; }
 .owner-name { min-width: 0; padding: 4px 0; line-height: 1.25; overflow-wrap: anywhere; }
 .owner-name small { display: block; color: var(--muted); }
 /* The name column stays in place, the others scroll sideways */
@@ -209,7 +208,6 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .years td, .years thead th { padding: 3px 0 3px 8px; text-align: right; font-variant-numeric: tabular-nums; }
 .details .button { margin-top: 12px; }
 @media (max-width: 720px) {
-  .table-view { --width: calc(100vw - 32px); }
   .table-view .details { top: auto; left: 0; }
   .toolbar-main { max-width: none; }
   .toolbar-more { flex-wrap: nowrap; overflow-x: auto; margin: 8px -16px 0; padding: 0 16px 2px; }
