@@ -34,7 +34,7 @@
       table('business_assets', 'id, name, business_type'),
       table('current_links', 'id, owner_id, owned_id, right_type, pct, number_of_shares, amount_invested'),
       table('valuations', 'id, company_id, real_asset_id, business_asset_id, valuation_type, amount, currency, as_of_date'),
-      table('hotel_details', 'id, business_asset_id, brand, rooms, stars, status, manager_entity_id'),
+      table('hotel_details', 'id, business_asset_id, brand, rooms, stars, status, is_group_placeholder, manager_entity_id'),
       App.all(function () { return App.client.from('business_locations').select('id, business_asset_id, real_asset_id').is('end_date', null).order('id'); }),
       App.all(function () { return App.client.from('leases').select('id, lease_type, landlord_entity_id, tenant_entity_id, real_asset_id, business_asset_id, annual_rent, currency').is('end_date', null).order('id'); }),
       table('financials', 'id, entity_id, business_asset_id, fiscal_year, currency, revenue, ebitda, net_result, equity, total_assets, debt, dividends')
@@ -97,6 +97,23 @@
     })(id, [id], null, 100);
     found.forEach(function (list) { list.sort(sortRights); });
     return found;
+  }
+
+  // A hotel that is only managed: it has a manager, all owners of its building and business are
+  // recorded, and none leads to the family. When the manager's own chain shows no family member
+  // (not recorded, or hidden from this visitor), an owner in common with the manager counts instead.
+  function managedOnly(id) {
+    var hotel = hotels.get(id);
+    if (!hotel || !hotel.manager_entity_id) return false;
+    var walls = buildings(thing(id));
+    var assets = walls.concat(thing(id));
+    if (!walls.length || assets.some(function (t) { return !get(linksByOwned, t.id).length || ui.missing(ownerLinks(t.id)).length; })) return false;
+    function family(x) { return Boolean(thing(x) && thing(x).data.family_branch); }
+    var behind = new Set([hotel.manager_entity_id].concat(Array.from(holders(hotel.manager_entity_id).keys())));
+    var known = Array.from(behind).some(family);
+    return !assets.some(function (t) {
+      return Array.from(holders(t.id).keys()).some(function (x) { return family(x) || (!known && behind.has(x)); });
+    });
   }
 
   var RIGHTS = ['full_ownership', 'usufruct', 'bare_ownership', 'mixed'];
@@ -173,7 +190,7 @@
     return ui.card('card.figures', el('table', 'years', [el('thead', '', head), el('tbody', '', lines)]));
   }
 
-  App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels, isHotel: isHotel,
+  App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels, isHotel: isHotel, managedOnly: managedOnly,
     financials: financials, load: load, get: get, push: push, thing: thing, isAsset: isAsset, name: name, byName: byName,
     buildings: buildings, businesses: businesses, ownerNames: ownerNames, ownerLinks: ownerLinks, holders: holders, through: through,
     finalOwners: finalOwners, sortRights: sortRights, crossNote: crossNote, subtitle: subtitle, ownerCard: assetOwnerCard,

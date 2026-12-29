@@ -92,7 +92,9 @@ a.home-tile { color: var(--text); text-decoration: none; }
 /* Pins: one look for every place for now. The outer box is the touch area. */
 .pin { display: flex; align-items: center; justify-content: center; }
 .pin::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--pin); border: 2px solid var(--pin-edge); box-shadow: 0 0 2px rgba(0, 0, 0, 0.4); }
+.pin.is-managed::before { background: var(--panel); border: 4px solid var(--pin); }
 .pin.is-small::before { width: 12px; height: 12px; border-width: 1.5px; }
+.pin.is-small.is-managed::before { border-width: 3px; }
 .pin.is-selected::before { width: 24px; height: 24px; border-width: 4px; }
 
 /* Map page: fills the screen; details beside the map, or under it on a phone */
@@ -102,7 +104,7 @@ a.home-tile { color: var(--text); text-decoration: none; }
 .app-page main { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; display: flex; flex-direction: column; }
 .app-page main > .loading, .app-page main > .panel { margin: 24px 16px; }
 .app-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 240px)); gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); }
+.filters { display: grid; grid-template-columns: repeat(4, minmax(0, 240px)); gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); }
 .filters label { display: block; color: var(--muted); font-size: 0.8rem; }
 select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid var(--field-border); border-radius: var(--radius); background: var(--panel); color: var(--text); font: inherit; text-overflow: ellipsis; }
 .app-body { flex: 1; min-height: 0; display: flex; }
@@ -132,7 +134,7 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .legend { display: inline-flex; align-items: center; color: var(--muted); }
 .legend .pin { margin-right: 6px; }
 @media (max-width: 720px) {
-  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app-body { flex-direction: column; }
   .details { width: auto; height: 58%; border-left: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15); }
   .has-details .map-bar, .has-details .filters { display: none; }

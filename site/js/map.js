@@ -10,6 +10,7 @@
   var holder = document.getElementById('holder');
   var manager = document.getElementById('manager');
   var type = document.getElementById('type');
+  var link = document.getElementById('link');   // '', 'managed' or 'other'
 
   var me, places, holders, map;
   var markers = new Map();   // place -> marker
@@ -28,11 +29,12 @@
   function businessMatches(b) {
     if (type.value && kindsOf(b).indexOf(type.value) === -1) return false;
     if (manager.value && !(b.hotel && b.hotel.manager && b.hotel.manager.id === manager.value)) return false;
+    if (link.value && b.managedOnly !== (link.value === 'managed')) return false;
     return !held || isHeld(b);
   }
   // A building or land without any business.
   function emptyMatches(b) {
-    return !manager.value && (!type.value || b.real_asset_type === type.value) && (!held || isHeld(b));
+    return !manager.value && link.value !== 'managed' && (!type.value || b.real_asset_type === type.value) && (!held || isHeld(b));
   }
   function matches(place) { return place.businesses.some(businessMatches) || place.empty.some(emptyMatches); }
 
@@ -63,6 +65,7 @@
     fill(holder, holders.map(function (h) { return [h.id, h.name]; }));
     fill(manager, Array.from(managers).sort(function (a, b) { return a[1].localeCompare(b[1], 'fr'); }));
     fill(type, TYPES.filter(function (k) { return kinds.has(k[0]); }).map(function (k) { return [k[0], App.t(k[1])]; }));
+    fill(link, [['managed', App.t('hotel.managed')], ['other', App.t('map.notmanaged')]]);
   }
 
   async function chooseHolder() {
@@ -104,7 +107,7 @@
     map.fitBounds(list.map(function (p) { return [p.lat, p.lng]; }), { padding: [40, 40], maxZoom: 12, animate: false });
   }
 
-  // Revenue of hotels only. One year for everyone, and one sum per currency.
+  // Revenue of hotels only, apart for those only managed. One year for everyone, and one sum per currency.
   function drawBar() {
     var pinned = shown.filter(App.isPlaced);
     var businesses = pinned.flatMap(function (p) { return p.businesses.filter(businessMatches); });
@@ -115,18 +118,22 @@
       .flatMap(function (b) { return b.financials; })
       .filter(function (f) { return f.revenue !== null; }).map(function (f) { return f.fiscal_year; });
     var parts = [el('strong', '', App.t('map.hotels', { n: hotels.length }))];
+    var managed = hotels.filter(function (b) { return b.managedOnly; }).length;
+    if (managed) parts.push(App.t(managed === hotels.length ? 'hotel.managed' : 'map.managed', { n: managed }).toLowerCase());
     if (businesses.length > hotels.length) parts.push(App.t('map.businesses', { n: businesses.length - hotels.length }));
     if (others) parts.push(App.t('map.others', { n: others }));
     if (years.length && hotels.length) {
       var year = Math.max.apply(null, years);
-      var sums = {};
+      var sums = {}, managedSums = {};
       var missing = 0;
       hotels.forEach(function (b) {
         var f = b.financials.find(function (x) { return x.fiscal_year === year && x.revenue !== null; });
-        if (f) sums[f.currency] = (sums[f.currency] || 0) + f.revenue; else missing++;
+        var into = b.managedOnly ? managedSums : sums;
+        if (f) into[f.currency] = (into[f.currency] || 0) + f.revenue; else missing++;
       });
-      var amounts = Object.keys(sums).sort().map(function (c) { return ui.money(sums[c], c, true); });
-      parts.push(el('strong', '', App.t('map.total', { year: String(year), amount: amounts.join(' + ') || '—' })));
+      var amounts = function (of) { return Object.keys(of).sort().map(function (c) { return ui.money(of[c], c, true); }).join(' + '); };
+      if (hotels.length > managed) parts.push(el('strong', '', App.t('map.total', { year: String(year), amount: amounts(sums) || '—' })));
+      if (managed && (amounts(managedSums) || hotels.length === managed)) parts.push(App.t('map.total.managed', { year: String(year), amount: amounts(managedSums) || '—' }));
       if (missing) parts.push(App.t('map.missing', { n: missing }));
     }
     if (unplaced) parts.push(App.t('map.unplaced', { n: unplaced }));
@@ -157,7 +164,7 @@
   }
 
   function badges(b) {
-    var keys = [];
+    var keys = b.managedOnly ? ['hotel.managed'] : [];
     if (b.hotel && b.hotel.status !== 'operating') keys.push('status.' + b.hotel.status);
     if (b.hotel && b.hotel.is_group_placeholder) keys.push('hotel.group');
     return keys.map(function (k) { return el('span', 'badge', App.t(k)); });
@@ -247,10 +254,12 @@
       var results = await Promise.all([
         App.loadPlaces(),
         App.client.from('entities').select('id, name').eq('entity_type', 'company').order('name'),
-        App.client.from('current_links').select('owner_id')
+        App.client.from('current_links').select('owner_id'),
+        App.group.load()
       ]);
       [results[1], results[2]].forEach(function (r) { if (r.error) throw r.error; });
       places = results[0];
+      places.forEach(function (p) { p.businesses.forEach(function (b) { b.managedOnly = App.group.managedOnly(b.id); }); });
       var owners = new Set(results[2].data.map(function (l) { return l.owner_id; }));
       holders = results[1].data.filter(function (c) { return owners.has(c.id); });
     } catch (error) {
@@ -264,7 +273,7 @@
     map.attributionControl.setPrefix(false);
     App.addBasemap(map);
     places.filter(App.isPlaced).forEach(function (place) {
-      var marker = App.pin(place, {});
+      var marker = App.pin(place, { managed: place.businesses.length > 0 && place.businesses.every(function (b) { return b.managedOnly; }) });
       marker.on('click', function () { select(place); });
       marker.on('keypress', function (event) { if (event.originalEvent.key === 'Enter') select(place); });
       markers.set(place, marker);
@@ -273,6 +282,7 @@
     holder.addEventListener('change', chooseHolder);
     manager.addEventListener('change', draw);
     type.addEventListener('change', draw);
+    link.addEventListener('change', draw);
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && selected) select(null); });
     App.onLang(function () { fillFilters(); drawBar(); drawDetails(); });
     draw();
