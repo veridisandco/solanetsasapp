@@ -108,10 +108,10 @@
   function drawBar() {
     var pinned = shown.filter(App.isPlaced);
     var businesses = pinned.flatMap(function (p) { return p.businesses.filter(businessMatches); });
-    var hotels = businesses.filter(function (b) { return b.hotel; });
+    var hotels = businesses.filter(function (b) { return b.isHotel; });
     var unplaced = shown.length - pinned.length;
     var others = pinned.flatMap(function (p) { return p.empty.filter(emptyMatches); }).length;
-    var years = places.flatMap(function (p) { return p.businesses; }).filter(function (b) { return b.hotel; })
+    var years = places.flatMap(function (p) { return p.businesses; }).filter(function (b) { return b.isHotel; })
       .flatMap(function (b) { return b.financials; })
       .filter(function (f) { return f.revenue !== null; }).map(function (f) { return f.fiscal_year; });
     var parts = [el('strong', '', App.t('map.hotels', { n: hotels.length }))];
@@ -168,7 +168,7 @@
       .sort(function (x, y) { return y.fiscal_year - x.fiscal_year; });
     return [
       card('card.business', owners(b).concat(ui.valueRows(b.valuations))),
-      b.hotel ? card('card.management', b.hotel.manager ? [row(ui.entity(b.hotel.manager))] : [ui.unknownRow()]) : '',
+      b.isHotel ? card('card.management', b.hotel && b.hotel.manager ? [row(ui.entity(b.hotel.manager))] : [ui.unknownRow()]) : '',
       card('value.revenue', figures.length
         ? figures.slice(0, 2).map(function (f) { return row(String(f.fiscal_year), ui.money(f.revenue, f.currency)); })
         : [row(App.t('unknown'), undefined, 'is-unknown')])

@@ -103,13 +103,13 @@ insert into public.business_locations (business_asset_id, real_asset_id, is_main
   ('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000007', true,  null),
   ('40000000-0000-0000-0000-000000000007', '30000000-0000-0000-0000-000000000003', true,  'Rez-de-chaussée');
 
-insert into public.hotels (business_asset_id, name, brand, rooms, stars, status, manager_entity_id) values
-  ('40000000-0000-0000-0000-000000000001', 'Hôtel du Port',    'Marque Fictive', 80,   4,    'operating',   '20000000-0000-0000-0000-000000000005'),
-  ('40000000-0000-0000-0000-000000000002', 'Hôtel du Lac',     null,             45,   4,    'operating',   '20000000-0000-0000-0000-000000000005'),
-  ('40000000-0000-0000-0000-000000000003', 'Hôtel de la Gare', 'Marque Fictive', 110,  3,    'operating',   '20000000-0000-0000-0000-000000000005'),
-  ('40000000-0000-0000-0000-000000000004', 'Hôtel des Vignes', null,             null, null, 'operating',   null),
-  ('40000000-0000-0000-0000-000000000005', 'Hôtel des Cimes',  null,             60,   5,    'development', null),
-  ('40000000-0000-0000-0000-000000000006', 'Hôtel du Mas',     null,             20,   4,    'operating',   '20000000-0000-0000-0000-000000000009');
+insert into public.hotel_details (business_asset_id, brand, rooms, stars, status, manager_entity_id) values
+  ('40000000-0000-0000-0000-000000000001', 'Marque Fictive', 80,   4,    'operating',   '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000002', null,             45,   4,    'operating',   '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000003', 'Marque Fictive', 110,  3,    'operating',   '20000000-0000-0000-0000-000000000005'),
+  ('40000000-0000-0000-0000-000000000004', null,             null, null, 'operating',   null),
+  ('40000000-0000-0000-0000-000000000005', null,             60,   5,    'development', null),
+  ('40000000-0000-0000-0000-000000000006', null,             20,   4,    'operating',   '20000000-0000-0000-0000-000000000009');
 
 insert into public.leases (lease_type, landlord_entity_id, tenant_entity_id, real_asset_id, business_asset_id, annual_rent, start_date) values
   ('commercial_lease', '20000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000001', null, 240000, '2021-01-01'),

@@ -33,21 +33,21 @@
     var results = await Promise.all([
       App.all(function () {
         return App.client.from('business_assets').select('id, name, business_type, ' +
-          'hotels(id, name, brand, rooms, stars, status, is_group_placeholder, manager:entities(id, name)), ' +
+          'hotel_details(brand, rooms, stars, status, is_group_placeholder, manager:entities(id, name)), ' +
           'financials(fiscal_year, revenue, currency), ' + OWNERS + ', ' + VALUES + ', business_locations(is_main, end_date, real_asset_id)').order('id');
       }),
       App.all(function () { return App.client.from('real_assets').select(BUILDING).order('id'); })
     ]);
     var buildings = new Map(results[1].map(function (b) { return [b.id, b]; }));
     var businesses = results[0].map(function (b) {
-      b.hotel = [].concat(b.hotels || [])[0] || null;
-      if (b.hotel) b.name = b.hotel.name;
+      b.hotel = [].concat(b.hotel_details || [])[0] || null;   // its details, if recorded
+      b.isHotel = b.business_type === 'hotel';
       b.buildings = b.business_locations.filter(function (l) { return !l.end_date && buildings.has(l.real_asset_id); })
         .sort(function (x, y) { return y.is_main - x.is_main; }).map(function (l) { return buildings.get(l.real_asset_id); });
       return b;
     });
     function byName(a, b) { return a.name.localeCompare(b.name, 'fr'); }
-    businesses.sort(function (a, b) { return Boolean(b.hotel) - Boolean(a.hotel) || byName(a, b); });
+    businesses.sort(function (a, b) { return b.isHotel - a.isHotel || byName(a, b); });
 
     // Buildings go together when a business uses both, or when they have the same address on the map.
     var groups = new Map();   // building id -> the set of buildings it belongs with

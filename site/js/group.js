@@ -12,7 +12,7 @@
   var things = new Map();        // id -> { id, kind: company|person|real_asset|business_asset, name, data, values }
   var linksByOwner = new Map();  // id -> current links it owns
   var linksByOwned = new Map();
-  var hotels = new Map();        // business id -> hotel
+  var hotels = new Map();        // business id -> its hotel details, if recorded
   var financials = new Map();    // company or business id -> its years, latest first
   var locations = [], leases = [];
 
@@ -21,6 +21,7 @@
   function thing(id) { return things.get(id); }
   function isAsset(t) { return t.kind === 'real_asset' || t.kind === 'business_asset'; }
   function name(t) { return t ? t.name : ui.unknown(); }
+  function isHotel(t) { return t.kind === 'business_asset' && t.data.business_type === 'hotel'; }
   function byName(a, b) { return name(a).localeCompare(name(b), 'fr'); }
 
   async function load() {
@@ -33,7 +34,7 @@
       table('business_assets', 'id, name, business_type'),
       table('current_links', 'id, owner_id, owned_id, right_type, pct, number_of_shares, amount_invested'),
       table('valuations', 'id, company_id, real_asset_id, business_asset_id, valuation_type, amount, currency, as_of_date'),
-      table('hotels', 'id, business_asset_id, brand, rooms, stars, status, manager_entity_id'),
+      table('hotel_details', 'id, business_asset_id, brand, rooms, stars, status, manager_entity_id'),
       App.all(function () { return App.client.from('business_locations').select('id, business_asset_id, real_asset_id').is('end_date', null).order('id'); }),
       App.all(function () { return App.client.from('leases').select('id, lease_type, landlord_entity_id, tenant_entity_id, real_asset_id, business_asset_id, annual_rent, currency').is('end_date', null).order('id'); }),
       table('financials', 'id, entity_id, business_asset_id, fiscal_year, currency, revenue, ebitda, net_result, equity, total_assets, debt, dividends')
@@ -168,7 +169,7 @@
     return ui.card('card.figures', el('table', 'years', [el('thead', '', head), el('tbody', '', lines)]));
   }
 
-  App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels,
+  App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels, isHotel: isHotel,
     financials: financials, load: load, get: get, push: push, thing: thing, isAsset: isAsset, name: name, byName: byName,
     buildings: buildings, businesses: businesses, ownerNames: ownerNames, ownerLinks: ownerLinks, holders: holders,
     finalOwners: finalOwners, sortRights: sortRights, crossNote: crossNote, subtitle: subtitle, ownerCard: assetOwnerCard,

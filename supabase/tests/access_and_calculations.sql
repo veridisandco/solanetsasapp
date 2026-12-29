@@ -88,12 +88,12 @@ select t.ok(not exists (select 1 from public.share_ownerships where t.c(9) in (o
 select t.ok(not exists (select 1 from public.financials where entity_id = t.c(9)), 'its figures hidden');
 select t.ok(not exists (select 1 from public.valuations where company_id = t.c(9)), 'its values hidden');
 select t.ok(not exists (select 1 from public.documents where entity_id = t.c(9)), 'its documents hidden');
-select t.ok(not exists (select 1 from public.hotels where business_asset_id = t.b(6)), 'hotel held only through it hidden');
+select t.ok(not exists (select 1 from public.hotel_details where business_asset_id = t.b(6)), 'hotel held only through it hidden');
 select t.ok(not exists (select 1 from public.financials where business_asset_id = t.b(6)), 'that hotel''s figures hidden');
 select t.ok(not exists (select 1 from public.real_assets where id = t.r(7)), 'its building hidden even with no recorded owner');
-select t.ok(exists (select 1 from public.hotels where business_asset_id = t.b(2)), 'hotel also held through the group stays visible');
-select t.ok(exists (select 1 from public.hotels where business_asset_id = t.b(4)), 'hotel with unknown owners stays visible');
-select t.ok((select count(*) from public.hotels) = 5, 'sees 5 of 6 hotels');
+select t.ok(exists (select 1 from public.hotel_details where business_asset_id = t.b(2)), 'hotel also held through the group stays visible');
+select t.ok(exists (select 1 from public.hotel_details where business_asset_id = t.b(4)), 'hotel with unknown owners stays visible');
+select t.ok((select count(*) from public.hotel_details) = 5, 'sees 5 of 6 hotels');
 select t.ok(not exists (select 1 from public.holding_paths(t.p(5))) and not exists (select 1 from public.holding_paths(t.c(9))), 'calculations leak nothing');
 select t.ok(t.eff(t.p(1), t.c(6)) = 25.44, 'own percentages are right');
 select t.ok((select count(*) from public.users) = 1, 'sees only own user row');
@@ -105,25 +105,25 @@ with u as (delete from public.valuations returning 1) select t.ok(count(*) = 0, 
 \echo '--- family, Sud branch, with rights in the restricted holding'
 select t.login('famille.sud@example.com');
 select t.ok((select count(*) from public.financials where entity_id = t.c(9)) = 2, 'sees its figures');
-select t.ok((select count(*) from public.hotels) = 6, 'sees all 6 hotels');
+select t.ok((select count(*) from public.hotel_details) = 6, 'sees all 6 hotels');
 select t.ok(not exists (select 1 from public.share_ownerships where owner_entity_id in (t.p(1), t.p(2))), 'does not see Nord personal holdings');
 
 \echo '--- family, Sud branch, without rights in it'
 select t.login('gaelle@example.com');
 select t.ok(not exists (select 1 from public.entities where id = t.c(9)), 'restricted holding hidden');
-select t.ok((select count(*) from public.hotels) = 5, 'sees 5 of 6 hotels');
+select t.ok((select count(*) from public.hotel_details) = 5, 'sees 5 of 6 hotels');
 
 \echo '--- other accounts'
 select t.login('sans.fiche@example.com');
-select t.ok((select count(*) from public.hotels) = 5 and exists (select 1 from public.entities where id = t.c(1)), 'family user with no person: group only');
+select t.ok((select count(*) from public.hotel_details) = 5 and exists (select 1 from public.entities where id = t.c(1)), 'family user with no person: group only');
 select t.ok(not exists (select 1 from public.share_ownerships s join public.entities e on e.id = s.owner_entity_id where e.entity_type = 'person'), '... and no personal holdings');
 create temp table seen (who text, n bigint);
 select t.login('staff@example.com');
-insert into seen select 'staff', (select count(*) from public.entities) + (select count(*) from public.users) + (select count(*) from public.hotels);
+insert into seen select 'staff', (select count(*) from public.entities) + (select count(*) from public.users) + (select count(*) from public.hotel_details);
 select t.login('inactif@example.com');
-insert into seen select 'inactive', (select count(*) from public.entities) + (select count(*) from public.users) + (select count(*) from public.hotels);
+insert into seen select 'inactive', (select count(*) from public.entities) + (select count(*) from public.users) + (select count(*) from public.hotel_details);
 select t.login('nobody');
-insert into seen select 'no account', (select count(*) from public.entities) + (select count(*) from public.users) + (select count(*) from public.hotels);
+insert into seen select 'no account', (select count(*) from public.entities) + (select count(*) from public.users) + (select count(*) from public.hotel_details);
 select t.ok(n = 0, who || ' sees nothing') from seen;
 set role anon;
 select t.fails('select * from public.entities', 'signed-out visitor is refused');
@@ -146,7 +146,7 @@ update public.users set is_active = true;
 update public.asset_ownerships set end_date = '2026-01-01' where business_asset_id = t.b(6);
 set role authenticated;
 select t.login('gaelle@example.com');
-select t.ok(not exists (select 1 from public.hotels where business_asset_id = t.b(6)), 'a private hotel once sold stays hidden');
+select t.ok(not exists (select 1 from public.hotel_details where business_asset_id = t.b(6)), 'a private hotel once sold stays hidden');
 reset role;
 
 \echo '--- admin page'
@@ -160,13 +160,18 @@ select t.ok((select entity_id = t.p(1) from public.users where email = 'admin@ex
 insert into public.users (email, role) values ('invite@example.com', 'family');
 update public.users set is_active = false where email = 'invite@example.com';
 select t.ok((select not is_active from public.users where email = 'invite@example.com'), 'an admin can add and deactivate others');
-create temp table n on commit preserve rows as select (select count(*) from public.entities) e, (select count(*) from public.real_assets) r, (select count(*) from public.business_assets) b, (select count(*) from public.hotels) h;
+create temp table n on commit preserve rows as select (select count(*) from public.entities) e, (select count(*) from public.real_assets) r, (select count(*) from public.business_assets) b, (select count(*) from public.hotel_details) h;
 create temp table x as select public.add_hotel(hotel_name => ' Hôtel Essai ', rooms => 12, brand => ' ', city => 'Pau', latitude => 43.3, longitude => -0.37, new_manager => 'Nouvelle Gestion') as id;
-select t.ok(exists (select 1 from public.hotels h join public.business_locations l using (business_asset_id) join public.real_assets r on r.id = l.real_asset_id join public.entities m on m.id = h.manager_entity_id
-  where h.id = x.id and l.is_main and h.name = 'Hôtel Essai' and h.rooms = 12 and h.brand is null and r.name = 'Hôtel Essai' and r.city = 'Pau' and r.latitude = 43.3 and m.name = 'Nouvelle Gestion'), 'add_hotel creates hotel, business, building, location and manager') from x;
+select t.ok(exists (select 1 from public.hotel_details h join public.business_locations l using (business_asset_id) join public.real_assets r on r.id = l.real_asset_id join public.entities m on m.id = h.manager_entity_id join public.business_assets b on b.id = h.business_asset_id
+  where h.id = x.id and l.is_main and b.name = 'Hôtel Essai' and b.business_type = 'hotel' and h.rooms = 12 and h.brand is null and r.name = 'Hôtel Essai' and r.city = 'Pau' and r.latitude = 43.3 and m.name = 'Nouvelle Gestion'), 'add_hotel creates hotel, business, building, location and manager') from x;
 select t.fails('select public.add_hotel(hotel_name => ''Raté'', stars => 9, new_manager => ''Fantôme'')', 'a wrong value is refused');
 select t.fails(format('select public.add_hotel(hotel_name => ''Raté'', manager_id => %L, new_manager => ''X'')', t.c(5)), 'two managers are refused');
-select t.ok((select count(*) from public.entities) = n.e + 1 and (select count(*) from public.real_assets) = n.r + 1 and (select count(*) from public.business_assets) = n.b + 1 and (select count(*) from public.hotels) = n.h + 1, '... and leaves nothing behind') from n;
+select t.ok((select count(*) from public.entities) = n.e + 1 and (select count(*) from public.real_assets) = n.r + 1 and (select count(*) from public.business_assets) = n.b + 1 and (select count(*) from public.hotel_details) = n.h + 1, '... and leaves nothing behind') from n;
+select t.fails(format('insert into public.hotel_details (business_asset_id) values (%L)', t.b(7)), 'a restaurant cannot have hotel details');
+select t.fails(format('update public.hotel_details set business_asset_id = %L where business_asset_id = %L', t.b(7), t.b(1)), 'hotel details cannot move to a restaurant');
+select t.fails(format('update public.business_assets set business_type = ''other'' where id = %L', t.b(1)), 'a hotel with details keeps its type');
+update public.business_assets set name = name, business_type = 'other' where id = t.b(7);
+select t.ok((select business_type = 'other' from public.business_assets where id = t.b(7)), 'other businesses can change type');
 select t.login('gaelle@example.com');
 select t.fails('select public.add_hotel(hotel_name => ''Intrus'')', 'family cannot add a hotel');
 set role anon;

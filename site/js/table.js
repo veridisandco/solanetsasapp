@@ -334,7 +334,7 @@
       nodes.push(G.ownerCard('card.walls', buildings(t)));
       if (businesses(t).length) nodes.push(G.ownerCard('card.business', businesses(t)));
       nodes.push(G.leaseCard(G.leasesOn(t)));
-      var managers = businesses(t).map(function (b) { return G.hotels.get(b.id); }).filter(Boolean);
+      var managers = businesses(t).filter(G.isHotel).map(function (b) { return G.hotels.get(b.id) || {}; });
       if (managers.length) nodes.push(ui.card('card.management', managers.map(function (h) {
         return row(ui.entity(h.manager_entity_id && thing(h.manager_entity_id) && thing(h.manager_entity_id).data));
       })));
