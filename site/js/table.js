@@ -412,6 +412,7 @@
     if (mine !== request) return;   // another starting point was chosen meanwhile
     rootId = id;
     rootSelect.value = id;
+    drawViews();
     totals = new Map();
     got[0].sort(G.sortRights).forEach(function (r) { push(totals, r.owned_id, r); });
     paths = got[1];
@@ -421,6 +422,8 @@
     draw();
     document.getElementById('grid-area').scrollTo(0, 0);
   }
+
+  function drawViews() { document.getElementById('views').replaceChildren(ui.views(rootId, 'table')); }
 
   function goTo(id) {
     history.pushState(null, '', '?racine=' + encodeURIComponent(id));
@@ -469,6 +472,6 @@
       columnsButton.setAttribute('aria-expanded', String(!box.hidden));
     });
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && selected) select(null); });
-    App.onLang(function () { fillRoots(); drawColumnChoice(); draw(); drawDetails(); });
+    App.onLang(function () { fillRoots(); drawViews(); drawColumnChoice(); draw(); drawDetails(); });
   })();
 })();

@@ -1,4 +1,4 @@
-// The list of people and the list of companies. Each name opens the table view from it.
+// The list of people and the list of companies. Each name opens its page; a second link opens the table view from it.
 (function () {
   'use strict';
 
@@ -35,7 +35,10 @@
         var note = type === 'company' ? e.legal_form : e.family_branch && App.t('list.branch', { name: e.family_branch });
         link.replaceChildren(el('span', '', ui.fullName(e)));
         if (note) link.append(el('span', 'muted', note));
-        return el('li', '', link);
+        var table = el('a', 'to-table', App.t('view.table'));
+        table.href = ui.tableOf(e.id);
+        table.setAttribute('aria-label', App.t('view.table.of', { name: ui.fullName(e) }));
+        return el('li', '', [link, table]);
       }));
       document.getElementById('count').textContent = App.t('list.results', { n: found.length });
     }

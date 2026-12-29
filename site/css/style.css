@@ -142,12 +142,20 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .items { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
 .items:empty { display: none; }
 .items li + li { border-top: 1px solid var(--border); }
-.items a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 16px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.items li { display: flex; }
+.items a { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 16px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.items a.to-table { flex: none; border-left: 1px solid var(--border); color: var(--accent); font-size: 0.9rem; font-weight: 500; }
 .items a:focus-visible { outline-offset: -3px; }
 .items .muted { flex: none; font-size: 0.9rem; }
 @media (hover: hover) { .items a:hover { color: var(--accent); } }
 
 /* Table view: the name column stays in place, the others scroll sideways */
+/* Switch between the page and the table of a company or person */
+.views { display: inline-flex; margin-top: 12px; border: 1px solid var(--accent); border-radius: var(--radius); overflow: hidden; }
+.toolbar .views { margin: 0 0 8px; }
+.views a { display: flex; align-items: center; min-height: var(--touch); padding: 4px 20px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.views a[aria-current] { background: var(--accent); color: var(--on-accent); }
+.views a:focus-visible { outline-offset: -4px; }
 .toolbar { padding: 8px 16px; border-bottom: 1px solid var(--border); }
 .toolbar-main { display: grid; grid-template-columns: repeat(2, minmax(0, 320px)); gap: 8px; }
 .toolbar label { display: block; color: var(--muted); font-size: 0.8rem; }

@@ -265,7 +265,7 @@
     return {
       kind: App.t('kind.company'), facts: [t.data.legal_form, t.data.siren && App.t('detail.siren', { number: t.data.siren }),
         t.data.total_shares && App.t('detail.shares', { n: t.data.total_shares })],
-      actions: [button(App.t('page.table'), 'tableau.html?racine=' + encodeURIComponent(t.id), true)],
+      actions: [],
       tiles: [yearTile(t.id, 'revenue'), yearTile(t.id, 'net_result'), yearTile(t.id, 'equity'), yearTile(t.id, 'debt'),
         valueTile(t, 'estimated')].concat(holderTiles(list)),
       cards: [ui.card('detail.shareholders', ownerBlock(t)), directCard(t.id), assetsCard(list), yearsCard(t.id, ['revenue', 'net_result']),
@@ -279,7 +279,7 @@
     var list = holdings();
     return {
       kind: App.t('kind.person'), facts: [t.data.family_branch && App.t('list.branch', { name: t.data.family_branch })],
-      actions: [button(App.t('page.table'), 'tableau.html?racine=' + encodeURIComponent(t.id), true)],
+      actions: [],
       tiles: holderTiles(list), cards: [wide(directCard(t.id)), assetsCard(list)]
     };
   }
@@ -293,6 +293,7 @@
       el('p', 'eyebrow', page.kind), el('h1', '', t.name),
       el('div', 'muted', page.facts.filter(Boolean).join(' · '))
     ].concat((page.badges || []).map(function (b) { return el('span', 'badge', App.t(b)); }), [
+      G.isAsset(t) ? '' : ui.views(t.id, 'page'),
       page.actions.length ? el('div', 'actions', page.actions) : '',
       tiles.length ? el('div', 'tiles', tiles) : el('div', 'tiles'),
       el('div', 'cards', page.cards.filter(Boolean))
