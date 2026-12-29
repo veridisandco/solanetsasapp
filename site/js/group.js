@@ -74,6 +74,11 @@
     return Array.from(ids, function (id) { return name(thing(id)); }).join(', ') || ui.unknown();
   }
 
+  // The right held through a company that itself holds "right".
+  function through(right, next) {
+    return next === right || right === 'full_ownership' ? next : next === 'full_ownership' ? right : 'mixed';
+  }
+
   // Everyone who holds a thing, directly or through companies, with the same rules as the
   // database's holding_paths(): Map id -> [{ right_type, pct, unknown_paths }].
   function holders(id) {
@@ -81,8 +86,7 @@
     (function up(at, path, right, pct) {
       get(linksByOwned, at).forEach(function (l) {
         if (path.indexOf(l.owner_id) !== -1) return;
-        var r = !right || l.right_type === right || right === 'full_ownership' ? l.right_type
-          : l.right_type === 'full_ownership' ? right : 'mixed';
+        var r = !right ? l.right_type : through(right, l.right_type);
         var p = pct === null || l.pct === null ? null : pct * l.pct / 100;
         var list = get(found, l.owner_id);
         var sum = list.find(function (x) { return x.right_type === r; });
@@ -171,7 +175,7 @@
 
   App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels, isHotel: isHotel,
     financials: financials, load: load, get: get, push: push, thing: thing, isAsset: isAsset, name: name, byName: byName,
-    buildings: buildings, businesses: businesses, ownerNames: ownerNames, ownerLinks: ownerLinks, holders: holders,
+    buildings: buildings, businesses: businesses, ownerNames: ownerNames, ownerLinks: ownerLinks, holders: holders, through: through,
     finalOwners: finalOwners, sortRights: sortRights, crossNote: crossNote, subtitle: subtitle, ownerCard: assetOwnerCard,
     leasesOn: leasesOn, leasesOf: leasesOf, leaseCard: leaseCard, figuresCard: figuresCard };
 })();

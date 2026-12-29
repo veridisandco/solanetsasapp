@@ -98,6 +98,7 @@
     'owners.title': ['Tableau des associés', 'Table of shareholders'],
     'owners.name': ['Associé', 'Shareholder'],
     'owners.direct': ['Part directe', 'Direct share'],
+    'owners.contribution': ['Contribution', 'Contribution'],
     'owners.total': ['Part totale dans {name}', 'Total share in {name}'],
     'owners.shares': ['Nombre de parts', 'Number of shares'],
     'table.title': ['Tableau des participations', 'Table of holdings'],
