@@ -99,6 +99,7 @@ select t.ok(t.eff(t.p(1), t.c(6)) = 25.44, 'own percentages are right');
 select t.ok((select count(*) from public.users) = 1, 'sees only own user row');
 select t.fails('insert into public.entities (entity_type, name) values (''company'', ''X'')', 'family cannot add');
 with u as (update public.entities set name = 'X' returning 1) select t.ok(count(*) = 0, 'family cannot edit') from u;
+with u as (update public.entities set is_main_holding = true returning 1) select t.ok(count(*) = 0, 'family cannot mark a holding') from u;
 with u as (update public.users set role = 'admin' returning 1) select t.ok(count(*) = 0, 'family cannot promote itself') from u;
 with u as (delete from public.valuations returning 1) select t.ok(count(*) = 0, 'family cannot delete') from u;
 

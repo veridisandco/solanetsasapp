@@ -359,6 +359,7 @@
     return {
       kind: App.t('kind.company'), facts: [t.data.legal_form, t.data.siren && App.t('detail.siren', { number: t.data.siren }),
         t.data.total_shares && App.t('detail.shares', { n: t.data.total_shares })],
+      badges: t.data.is_main_holding ? ['entity.main'] : [],
       actions: tableButtons(t),
       tiles: [yearTile(t.id, 'revenue'), yearTile(t.id, 'net_result'), yearTile(t.id, 'equity'), yearTile(t.id, 'debt'),
         valueTile(t, 'estimated')].concat(holderTiles(list, managed)),

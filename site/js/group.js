@@ -29,7 +29,7 @@
       return App.all(function () { return App.client.from(from).select(columns).order('id'); });
     }
     var data = await Promise.all([
-      table('entities', 'id, entity_type, name, first_name, legal_form, family_branch, country, siren, total_shares'),
+      table('entities', 'id, entity_type, name, first_name, legal_form, family_branch, country, siren, total_shares, is_main_holding'),
       table('real_assets', 'id, name, real_asset_type, address, city, country, latitude, longitude'),
       table('business_assets', 'id, name, business_type'),
       table('current_links', 'id, owner_id, owned_id, right_type, pct, number_of_shares, amount_invested'),
@@ -99,21 +99,17 @@
     return found;
   }
 
-  // A hotel that is only managed: it has a manager, all owners of its building and business are
-  // recorded, and none leads to the family. When the manager's own chain shows no family member
-  // (not recorded, or hidden from this visitor), an owner in common with the manager counts instead.
+  // Whether a business (or its building), a building or land belongs to a holding of interest,
+  // directly or through companies: entities.is_main_holding. With none marked, everything counts.
+  function isHeld(id) {
+    function main(x) { return Boolean(thing(x) && thing(x).data.is_main_holding); }
+    if (!Array.from(things.keys()).some(main)) return true;
+    return buildings(thing(id)).concat(thing(id)).some(function (t) { return Array.from(holders(t.id).keys()).some(main); });
+  }
+  // A hotel with a manager that no holding of interest owns.
   function managedOnly(id) {
     var hotel = hotels.get(id);
-    if (!hotel || !hotel.manager_entity_id) return false;
-    var walls = buildings(thing(id));
-    var assets = walls.concat(thing(id));
-    if (!walls.length || assets.some(function (t) { return !get(linksByOwned, t.id).length || ui.missing(ownerLinks(t.id)).length; })) return false;
-    function family(x) { return Boolean(thing(x) && thing(x).data.family_branch); }
-    var behind = new Set([hotel.manager_entity_id].concat(Array.from(holders(hotel.manager_entity_id).keys())));
-    var known = Array.from(behind).some(family);
-    return !assets.some(function (t) {
-      return Array.from(holders(t.id).keys()).some(function (x) { return family(x) || (!known && behind.has(x)); });
-    });
+    return Boolean(hotel && hotel.manager_entity_id) && !isHeld(id);
   }
 
   var RIGHTS = ['full_ownership', 'usufruct', 'bare_ownership', 'mixed'];
@@ -190,7 +186,7 @@
     return ui.card('card.figures', el('table', 'years', [el('thead', '', head), el('tbody', '', lines)]));
   }
 
-  App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels, isHotel: isHotel, managedOnly: managedOnly,
+  App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels, isHotel: isHotel, isHeld: isHeld, managedOnly: managedOnly,
     financials: financials, load: load, get: get, push: push, thing: thing, isAsset: isAsset, name: name, byName: byName,
     buildings: buildings, businesses: businesses, ownerNames: ownerNames, ownerLinks: ownerLinks, holders: holders, through: through,
     finalOwners: finalOwners, sortRights: sortRights, crossNote: crossNote, subtitle: subtitle, ownerCard: assetOwnerCard,

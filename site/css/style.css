@@ -92,9 +92,9 @@ a.home-tile { color: var(--text); text-decoration: none; }
 /* Pins: one look for every place for now. The outer box is the touch area. */
 .pin { display: flex; align-items: center; justify-content: center; }
 .pin::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--pin); border: 2px solid var(--pin-edge); box-shadow: 0 0 2px rgba(0, 0, 0, 0.4); }
-.pin.is-managed::before { background: var(--panel); border: 4px solid var(--pin); }
+.pin.is-outlined::before { background: var(--panel); border: 4px solid var(--pin); }
 .pin.is-small::before { width: 12px; height: 12px; border-width: 1.5px; }
-.pin.is-small.is-managed::before { border-width: 3px; }
+.pin.is-small.is-outlined::before { border-width: 3px; }
 .pin.is-selected::before { width: 24px; height: 24px; border-width: 4px; }
 
 /* Map page: fills the screen; details beside the map, or under it on a phone */

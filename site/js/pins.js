@@ -4,11 +4,11 @@
 
   var App = window.App;
 
-  // Sizes and colours are under ".pin" in css/style.css; managed: a ring instead of a dot.
+  // Sizes and colours are under ".pin" in css/style.css; outlined: a ring instead of a dot.
   App.pin = function (place, options) {
     var size = 32;
     return window.L.marker([place.lat, place.lng], {
-      icon: window.L.divIcon({ className: 'pin' + (options.small ? ' is-small' : '') + (options.managed ? ' is-managed' : ''), iconSize: [size, size] }),
+      icon: window.L.divIcon({ className: 'pin' + (options.small ? ' is-small' : '') + (options.outlined ? ' is-outlined' : ''), iconSize: [size, size] }),
       title: place.name, interactive: options.interactive !== false, keyboard: options.interactive !== false, riseOnHover: true
     });
   };
