@@ -138,6 +138,18 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
   .has-details .map-bar, .has-details .filters { display: none; }
 }
 
+/* Several businesses at one location: one panel each */
+.fold { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.fold summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; list-style: none; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::before { content: "▸"; flex: none; color: var(--accent); }
+.fold[open] summary::before { transform: rotate(90deg); }
+.fold-title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.fold-inside { padding: 0 14px 12px; }
+.fold .card { margin-top: 0; padding: 12px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+.fold .actions { margin-bottom: 12px; }
+@media (hover: hover) { .fold summary:hover .fold-title { color: var(--accent); } }
+
 /* Lists of people and companies */
 .items { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
 .items:empty { display: none; }
