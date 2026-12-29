@@ -44,6 +44,19 @@
   }
   ui.entity = function (entity) { return entity ? link(entity.id, ui.fullName(entity)) : el('span', 'is-unknown', ui.unknown()); };
   ui.asset = function (asset) { return asset ? link(asset.id, asset.name) : el('span', 'is-unknown', ui.unknown()); };
+  ui.tableOf = function (id) { return 'tableau.html?racine=' + encodeURIComponent(id); };
+
+  // The two views of a company or person, with a switch between them. current: 'page' or 'table'.
+  ui.views = function (id, current) {
+    var nav = el('nav', 'views', [['page', ui.pageOf(id)], ['table', ui.tableOf(id)]].map(function (v) {
+      var a = el('a', '', App.t('view.' + v[0]));
+      a.href = v[1];
+      if (v[0] === current) a.setAttribute('aria-current', 'page');
+      return a;
+    }));
+    nav.setAttribute('aria-label', App.t('view.label'));
+    return nav;
+  };
   ui.pageButton = function (id) { return link(id, App.t('page.open'), 'button'); };
 
   ui.row = function (label, value, className) {
