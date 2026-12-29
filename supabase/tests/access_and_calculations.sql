@@ -148,5 +148,29 @@ set role authenticated;
 select t.login('gaelle@example.com');
 select t.ok(not exists (select 1 from public.hotels where business_asset_id = t.b(6)), 'a private hotel once sold stays hidden');
 reset role;
+
+\echo '--- admin page'
+set role authenticated;
+select t.login('admin@example.com');
+select t.fails('update public.users set is_active = false where email = ''admin@example.com''', 'an admin cannot deactivate their own access');
+select t.fails('update public.users set role = ''family'' where email = ''admin@example.com''', '... nor give up the admin role');
+select t.fails('delete from public.users where email = ''admin@example.com''', '... nor delete their own row');
+update public.users set entity_id = t.p(1) where email = 'admin@example.com';
+select t.ok((select entity_id = t.p(1) from public.users where email = 'admin@example.com'), '... but can link it to a person');
+insert into public.users (email, role) values ('invite@example.com', 'family');
+update public.users set is_active = false where email = 'invite@example.com';
+select t.ok((select not is_active from public.users where email = 'invite@example.com'), 'an admin can add and deactivate others');
+create temp table n on commit preserve rows as select (select count(*) from public.entities) e, (select count(*) from public.real_assets) r, (select count(*) from public.business_assets) b, (select count(*) from public.hotels) h;
+create temp table x as select public.add_hotel(hotel_name => ' Hôtel Essai ', rooms => 12, brand => ' ', city => 'Pau', latitude => 43.3, longitude => -0.37, new_manager => 'Nouvelle Gestion') as id;
+select t.ok(exists (select 1 from public.hotels h join public.business_locations l using (business_asset_id) join public.real_assets r on r.id = l.real_asset_id join public.entities m on m.id = h.manager_entity_id
+  where h.id = x.id and l.is_main and h.name = 'Hôtel Essai' and h.rooms = 12 and h.brand is null and r.name = 'Hôtel Essai' and r.city = 'Pau' and r.latitude = 43.3 and m.name = 'Nouvelle Gestion'), 'add_hotel creates hotel, business, building, location and manager') from x;
+select t.fails('select public.add_hotel(hotel_name => ''Raté'', stars => 9, new_manager => ''Fantôme'')', 'a wrong value is refused');
+select t.fails(format('select public.add_hotel(hotel_name => ''Raté'', manager_id => %L, new_manager => ''X'')', t.c(5)), 'two managers are refused');
+select t.ok((select count(*) from public.entities) = n.e + 1 and (select count(*) from public.real_assets) = n.r + 1 and (select count(*) from public.business_assets) = n.b + 1 and (select count(*) from public.hotels) = n.h + 1, '... and leaves nothing behind') from n;
+select t.login('gaelle@example.com');
+select t.fails('select public.add_hotel(hotel_name => ''Intrus'')', 'family cannot add a hotel');
+set role anon;
+select t.fails('select public.add_hotel(hotel_name => ''Intrus'')', 'signed-out visitor cannot add a hotel');
+reset role;
 select t.ok((select count(*) = 12 and bool_and(relrowsecurity) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'), 'row level security on all 12 tables');
 \echo 'ALL CHECKS PASSED'

@@ -73,7 +73,7 @@
     if (event.target.closest('[data-action="sign-out"]')) App.signOut();
   });
 
-  // Runs at the top of every private page. Resolves with { role, name } or null
+  // Runs at the top of every private page. Resolves with { id, role, name } or null
   // when the visitor was sent to the login page or shown the "denied" or "error" block.
   App.guard = async function () {
     App.show('loading');
@@ -87,7 +87,7 @@
 
       // Empty for anyone unlisted, inactive or without a V1 role.
       var me = await App.client.from('users')
-        .select('role, person:entities(first_name, name)')
+        .select('id, role, person:entities(first_name, name)')
         .eq('auth_user_id', session.user.id).maybeSingle();
       if (me.error) throw Object.assign(new Error(me.error.message), { code: me.error.code, status: me.status });
 
@@ -97,7 +97,7 @@
         return null;
       }
       var person = me.data.person;
-      return { role: me.data.role, name: (person && (person.first_name || person.name)) || (session.user.email || '').split('@')[0] };
+      return { id: me.data.id, role: me.data.role, name: (person && (person.first_name || person.name)) || (session.user.email || '').split('@')[0] };
     } catch (error) {
       if (isSessionProblem(error)) {
         try { await App.client.auth.signOut({ scope: 'local' }); } catch (e) { /* ignore */ }

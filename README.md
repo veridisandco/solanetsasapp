@@ -20,6 +20,7 @@ straight into Supabase. Everything in `supabase/seed.sql` is invented.
 | `site/js/cards.js` | Building blocks of the details panels, shared by the map and the table |
 | `site/js/list.js` | Lists of people and companies |
 | `site/js/table.js` | Table view: ownership tree, columns, details |
+| `site/js/admin.js` | Admin page: users, "Add a hotel" |
 
 The page addresses are worked out at run time, so the web address appears only in the
 hosting settings and in Supabase (Authentication, URL Configuration).
@@ -29,6 +30,7 @@ hosting settings and in Supabase (Authentication, URL Configuration).
 | Path | Content |
 | --- | --- |
 | `supabase/migrations/` | Tables and constraints, access rules, calculations (run in order) |
+| `supabase/functions/invite/` | Edge Function: creates a listed person's account and emails a link |
 | `supabase/seed.sql` | Invented test data; never load it beside real data |
 | `supabase/tests/run.sh` | Runs all of it in a throwaway local Postgres 15+ and checks it |
 
@@ -38,3 +40,8 @@ cover only what that user may see.
 
 An auth account can only be created for an email already in `public.users`. For the
 first admin, add that row in the Supabase SQL editor before creating the account.
+
+The `invite` function is deployed with `verify_jwt` off because it checks the caller
+itself (signed in, active admin). Supabase gives it the secret key; nothing to configure.
+Supabase's built-in email sender only writes to members of the Supabase organisation:
+set up a custom sender (Authentication, Emails, SMTP) before inviting anyone else.
