@@ -116,10 +116,16 @@
     return '';
   }
 
+  // A word next to a company that both owns shares in another and is partly owned by it.
+  function crossNote(owner, owned) {
+    return get(linksByOwned, owner).some(function (l) { return l.owner_id === owned; })
+      ? el('span', 'kind', ' · ' + App.t('owner.cross')) : [];
+  }
+
   function ownerLinks(id) {
     return get(linksByOwned, id).map(function (l) {
       var t = thing(l.owner_id);
-      return { owner: t && t.data, right_type: l.right_type, pct: l.pct };
+      return { owner: t && t.data, right_type: l.right_type, pct: l.pct, note: crossNote(l.owner_id, id) };
     });
   }
 
@@ -165,6 +171,6 @@
   App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels,
     financials: financials, load: load, get: get, push: push, thing: thing, isAsset: isAsset, name: name, byName: byName,
     buildings: buildings, businesses: businesses, ownerNames: ownerNames, ownerLinks: ownerLinks, holders: holders,
-    finalOwners: finalOwners, sortRights: sortRights, subtitle: subtitle, ownerCard: assetOwnerCard,
+    finalOwners: finalOwners, sortRights: sortRights, crossNote: crossNote, subtitle: subtitle, ownerCard: assetOwnerCard,
     leasesOn: leasesOn, leasesOf: leasesOf, leaseCard: leaseCard, figuresCard: figuresCard };
 })();

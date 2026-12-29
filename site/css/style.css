@@ -135,7 +135,7 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .app-body { flex-direction: column; }
   .details { width: auto; height: 58%; border-left: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15); }
-  .has-details .map-bar, .has-details .filters, .has-details .toolbar { display: none; }
+  .has-details .map-bar, .has-details .filters { display: none; }
 }
 
 /* Lists of people and companies */
@@ -149,15 +149,14 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .items .muted { flex: none; font-size: 0.9rem; }
 @media (hover: hover) { .items a:hover { color: var(--accent); } }
 
-/* Table view: the name column stays in place, the others scroll sideways */
-/* Switch between the page and the table of a company or person */
-.views { display: inline-flex; margin-top: 12px; border: 1px solid var(--accent); border-radius: var(--radius); overflow: hidden; }
-.toolbar .views { margin: 0 0 8px; }
-.views a { display: flex; align-items: center; min-height: var(--touch); padding: 4px 20px; color: var(--accent); font-weight: 600; text-decoration: none; }
-.views a[aria-current] { background: var(--accent); color: var(--on-accent); }
-.views a:focus-visible { outline-offset: -4px; }
+/* Table at the bottom of a dashboard, wider than the rest of the page; its details slide over */
+.table-view { --width: min(1500px, 100vw - 48px); position: relative; left: 50%; width: var(--width); margin: 32px 0 0 calc(var(--width) / -2); scroll-margin-top: 84px; }
+.table-view .toolbar { padding: 8px 0 12px; border: 0; }
+.table-view .grid-area { max-height: calc(100vh - 110px); border: 1px solid var(--border); border-radius: var(--radius); }
+.table-view .details { position: fixed; z-index: 70; top: 0; right: 0; bottom: 0; background: var(--page); box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15); }
+/* The name column stays in place, the others scroll sideways */
 .toolbar { padding: 8px 16px; border-bottom: 1px solid var(--border); }
-.toolbar-main { display: grid; grid-template-columns: repeat(2, minmax(0, 320px)); gap: 8px; }
+.toolbar-main { max-width: 320px; }
 .toolbar label { display: block; color: var(--muted); font-size: 0.8rem; }
 .toolbar input[type="search"] { height: var(--touch); }
 .toolbar-more { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; }
@@ -193,7 +192,9 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .years td, .years thead th { padding: 3px 0 3px 8px; text-align: right; font-variant-numeric: tabular-nums; }
 .details .button { margin-top: 12px; }
 @media (max-width: 720px) {
-  .toolbar-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table-view { --width: calc(100vw - 32px); }
+  .table-view .details { top: auto; left: 0; }
+  .toolbar-main { max-width: none; }
   .toolbar-more { flex-wrap: nowrap; overflow-x: auto; margin: 8px -16px 0; padding: 0 16px 2px; }
   .columns { max-height: 30vh; overflow-y: auto; }
   .grid tr > :first-child { min-width: 46vw; max-width: 46vw; }

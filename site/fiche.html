@@ -52,6 +52,31 @@
     </section>
 
     <div data-state="ready" id="page" class="page" hidden></div>
+    <section id="tableau" class="table-view" aria-labelledby="table-title" hidden>
+      <h2 id="table-title" data-i18n="table.title">Tableau des participations</h2>
+      <div class="toolbar">
+        <div class="toolbar-main">
+          <div><label for="search" data-i18n="search"></label><input id="search" type="search" autocomplete="off"></div>
+        </div>
+        <div class="toolbar-more">
+          <button type="button" class="chip" id="open-all" data-i18n="table.open"></button>
+          <button type="button" class="chip" id="close-all" data-i18n="table.close"></button>
+          <span class="chips" role="group" data-i18n-label="table.show">
+            <button type="button" class="chip" data-show="company" data-i18n="table.companies"></button>
+            <button type="button" class="chip" data-show="asset" data-i18n="table.assets"></button>
+            <button type="button" class="chip" data-show="people" data-i18n="table.people"></button>
+            <button type="button" class="chip" data-show="outside" data-i18n="table.outside"></button>
+          </span>
+          <button type="button" class="chip" id="columns-button" aria-expanded="false" aria-controls="columns" data-i18n="table.columns"></button>
+        </div>
+        <div id="columns" class="columns" role="group" data-i18n-label="table.columns" hidden></div>
+      </div>
+      <div class="grid-area" id="grid-area">
+        <table class="grid"><thead><tr id="grid-head"></tr></thead><tbody id="grid-rows"></tbody></table>
+        <p id="grid-note" class="message grid-note" role="status"></p>
+      </div>
+      <aside id="details" class="details" data-i18n-label="map.details" hidden></aside>
+    </section>
   </main>
 
   <script src="js/i18n.js"></script>
@@ -62,6 +87,7 @@
   <script src="js/pins.js"></script>
   <script src="js/cards.js"></script>
   <script src="js/group.js"></script>
+  <script src="js/table.js"></script>
   <script src="js/page.js"></script>
 </body>
 </html>
