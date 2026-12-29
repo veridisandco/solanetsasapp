@@ -6,7 +6,7 @@
 
   // One look for every pin for now. Change colours, shapes and sizes here only.
   App.pinStyle = function (place, small) {
-    return { radius: small ? 5 : 8, weight: 1.5, color: '#0E2A1E', fillColor: '#C8A35F', fillOpacity: 0.95 };
+    return { radius: small ? 5 : 8, weight: 1.5, color: '#3A2A23', fillColor: '#F5D59D', fillOpacity: 0.95 };
   };
 
   function one(value) { return Array.isArray(value) ? value[0] : value; }

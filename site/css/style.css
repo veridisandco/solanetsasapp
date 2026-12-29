@@ -1,9 +1,9 @@
-/* Dark green and brass, after the Nines members' site. Colours live here only. */
+/* Warm salmon brown and gold; layout after the Nines members' site. */
 :root {
-  --page: #0B2217; --panel: #0E2A1E; --border: #24493A;
-  --text: #EDE8DA; --muted: #A9B8AE;
-  --brass: #C8A35F; --brass-hover: #D6B678; --on-brass: #0B2217;
-  --danger: #F0A08F; --danger-border: #8C4A3E; --success: #A9D6B4;
+  --page: #73584C; --panel: #5E473D; --border: #957567;
+  --text: #FBF3EA; --muted: #EADBD0;
+  --brass: #F5D59D; --brass-hover: #FAE3BA; --on-brass: #3A2A23;
+  --danger: #FFD3C7; --danger-border: #D98F7C; --success: #D3EDCF;
   --font-title: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 10px; --touch: 44px;
@@ -65,6 +65,6 @@ input { width: 100%; height: 48px; padding: 10px 12px; border: 1px solid var(--b
 .home-tile-title { margin: 0; font-size: 1.45rem; line-height: 1.1; }
 .home-tile-sub { color: var(--muted); font-size: 0.85rem; }
 .home-map-tile { grid-column: 1 / -1; min-height: clamp(260px, 45vh, 380px); padding: 0; isolation: isolate; }
-.home-map { position: absolute; inset: 0; pointer-events: none; background: #0F2A21; }
-.home-map .leaflet-control-attribution { background: rgba(14, 42, 30, 0.7); color: var(--muted); font-size: 9px; }
-.home-tile-label { position: relative; z-index: 500; display: flex; flex-direction: column; margin-top: auto; padding: 32px 16px 12px; background: linear-gradient(to top, rgba(14, 42, 30, 0.95), rgba(14, 42, 30, 0)); }
+.home-map { position: absolute; inset: 0; pointer-events: none; background: #262626; }
+.home-map .leaflet-control-attribution { background: rgba(94, 71, 61, 0.8); color: var(--muted); font-size: 9px; }
+.home-tile-label { position: relative; z-index: 500; display: flex; flex-direction: column; margin-top: auto; padding: 32px 16px 12px; background: linear-gradient(to top, rgba(94, 71, 61, 0.95), rgba(94, 71, 61, 0)); }
