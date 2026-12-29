@@ -166,6 +166,11 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .table-view .toolbar { padding: 8px 0 12px; border: 0; }
 .table-view .grid-area { max-height: calc(100vh - 110px); border: 1px solid var(--border); border-radius: var(--radius); }
 .table-view .details { position: fixed; z-index: 70; top: 0; right: 0; bottom: 0; background: var(--page); box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15); }
+.table-view.is-narrow { left: 0; width: auto; margin: 32px 0 0; }
+.is-narrow .grid thead th { height: var(--touch); color: var(--muted); font-weight: 600; }
+.is-narrow .toolbar-more { margin-top: 0; }
+.owner-name { min-width: 0; padding: 4px 0; line-height: 1.25; overflow-wrap: anywhere; }
+.owner-name small { display: block; color: var(--muted); }
 /* The name column stays in place, the others scroll sideways */
 .toolbar { padding: 8px 16px; border-bottom: 1px solid var(--border); }
 .toolbar-main { max-width: 320px; }
