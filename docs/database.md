@@ -63,7 +63,7 @@ company that holds 60 % of a business makes 48 %. Then all the paths to the same
   real figure may be higher.
 - `right_type` is `mixed` when a path combines usufruct and bare ownership. Its multiplied
   percentage is not a firm share of the income or of the capital: it depends on what the
-  companies pay out. The site shows it in italics, outside the Income and Capital totals.
+  companies pay out. The site shows it in italics.
 
 ```sql
 -- Everything a company holds, directly or not

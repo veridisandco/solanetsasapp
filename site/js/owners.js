@@ -30,18 +30,24 @@
   function shares(list) { return lines(list, function (x) { return ui.share(x.pct, x.unknown_paths > 0); }); }
 
   // The share of the income ("usufruct") or of the capital ("bare_ownership"), all paths added:
-  // full ownership carries both. Mixed paths stay apart, in italics: counting them too would
-  // count the same money twice, once here and once for whoever is entitled to it today.
+  // full ownership carries both. It assumes that what companies receive keeps going up, so mixed
+  // paths count too, on the side given by G.holders. The figure is then in italics: it is not
+  // a firm right, and a column with such figures may go over 100 %.
   function equivalent(rights, right) {
-    var firm = rights.filter(function (x) { return x.right_type === 'full_ownership' || x.right_type === right; });
-    var partial = firm.some(function (x) { return x.unknown_paths > 0; });
-    var known = firm.some(function (x) { return x.pct !== null; });
-    var list = [el('div', '', ui.share(known || !partial ? ui.total(firm, right) : null, partial))];
+    var parts = [];
     rights.forEach(function (x) {
-      var later = x.later[right];
-      if (later) list.push(el('div', '', ['+ ', ui.share(later.pct, later.unknown_paths > 0)].concat(ui.right('mixed'))));
+      if (x.right_type === 'full_ownership' || x.right_type === right) parts.push(x);
+      else if (x.later[right]) parts.push(x.later[right]);
     });
-    return list;
+    var known = parts.filter(function (x) { return x.pct !== null; });
+    var partial = parts.some(function (x) { return x.unknown_paths > 0; });
+    var pct = known.reduce(function (sum, x) { return sum + x.pct; }, 0);
+    var cell = el('div', '', ui.share(known.length || !partial ? pct : null, partial));
+    if (rights.some(function (x) { return x.later[right]; })) {
+      cell.className = 'is-later';
+      cell.title = App.t('right.mixed.help');
+    }
+    return cell;
   }
 
   // One row per owner of a company; several rights share the row.
