@@ -32,6 +32,8 @@ hosting settings and in Supabase (Authentication, URL Configuration).
 
 ## Database
 
+Every table, view and function is explained in [docs/database.md](docs/database.md).
+
 | Path | Content |
 | --- | --- |
 | `supabase/migrations/` | Tables and constraints, access rules, calculations (run in order) |

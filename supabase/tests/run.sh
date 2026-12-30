@@ -17,3 +17,9 @@ for f in migrations/*.sql seed.sql; do
   { echo 'set role app_owner;'; cat "$f"; } | sql -1 -f -
 done
 sql -t -f - < tests/access_and_calculations.sql 2>&1 | sed -E 's/^psql:[^ ]* (NOTICE: *)?//; /^ *$/d'
+# Every table, view and function is explained in the database guide.
+for name in $(sql -At -c "select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v')
+  union select proname from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace)"); do
+  grep -qE "\`(private\.)?$name[\`(]" ../docs/database.md || { echo "Missing from docs/database.md: $name"; exit 1; }
+done
+echo 'DATABASE GUIDE COMPLETE'

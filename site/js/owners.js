@@ -13,14 +13,16 @@
   var open = new Set();     // keys of the expanded rows
 
   // What one line brings to the company at the top: the shares multiplied along its own path.
-  // The lines below a company add up to its contribution; the lines of one owner to its total share.
+  // Below a company, the usufruct side adds up to its contribution, and so does the bare side.
+  // On a mixed path the two sides stay on separate lines, or that figure would be counted twice.
   function contribution(above, links) {
     var list = [];
     above.forEach(function (a) {
       links.forEach(function (l) {
         var right = G.through(a.right_type, l.right_type);
-        var sum = list.find(function (x) { return x.right_type === right; });
-        if (!sum) { sum = { right_type: right, pct: null, unknown_paths: 0 }; list.push(sum); }
+        var side = l.right_type === 'full_ownership' ? a.side : l.right_type;
+        var sum = list.find(function (x) { return x.right_type === right && (right !== 'mixed' || x.side === side); });
+        if (!sum) { sum = { right_type: right, side: side, pct: null, unknown_paths: 0 }; list.push(sum); }
         if (a.pct !== null && l.pct !== null) sum.pct = (sum.pct || 0) + a.pct * l.pct / 100;
         if (a.pct === null || l.pct === null || a.unknown_paths) sum.unknown_paths++;
       });
@@ -28,6 +30,16 @@
     return list.sort(G.sortRights);
   }
   function shares(list) { return lines(list, function (x) { return ui.share(x.pct, x.unknown_paths > 0); }); }
+
+  // The firm share of the income ("usufruct") or of the capital ("bare_ownership"), all paths
+  // added: full ownership carries both. Mixed paths only show under Contribution: added here,
+  // the same money would count twice.
+  function equivalent(rights, right) {
+    var firm = rights.filter(function (x) { return x.right_type === 'full_ownership' || x.right_type === right; });
+    var partial = firm.some(function (x) { return x.unknown_paths > 0; });
+    var known = firm.some(function (x) { return x.pct !== null; });
+    return el('div', '', ui.share(known || !partial ? ui.total(firm, right) : null, partial));
+  }
 
   // One row per owner of a company; several rights share the row.
   // A company already on the way up is shown, without opening it again.
@@ -72,10 +84,12 @@
     var th = el('th', '', cell);
     th.scope = 'row';
     var links = n.links || [];
+    function equivalents(right) { return el('td', '', n.links ? (n.loop ? '—' : equivalent(G.get(totals, n.id), right)) : ui.percent(100)); }
     return el('tr', '', [th,
       el('td', '', lines(links, function (l) { return ui.share(l.pct); })),
       el('td', '', shares(n.brings)),
-      el('td', '', n.links ? (n.loop ? '—' : shares(G.get(totals, n.id))) : ui.percent(100)),
+      equivalents('usufruct'),
+      equivalents('bare_ownership'),
       el('td', '', lines(known(links, 'number_of_shares'), function (l) { return ui.number(l.number_of_shares); })),
       el('td', '', lines(known(links, 'amount_invested'), function (l) { return ui.money(l.amount_invested, 'EUR'); }))]);
   }
@@ -86,12 +100,12 @@
     cell.style.paddingLeft = Math.min(depth, 8) * 14 + 'px';
     var th = el('th', '', cell);
     th.scope = 'row';
-    return el('tr', '', [th, el('td', '', lines(list, function (m) { return ui.percent(m.pct); })), el('td', '', shares(contribution(above, list))), el('td', '', '—'), el('td', '', '—'), el('td', '', '—')]);
+    return el('tr', '', [th, el('td', '', lines(list, function (m) { return ui.percent(m.pct); })), el('td', '', shares(contribution(above, list))), el('td', '', '—'), el('td', '', '—'), el('td', '', '—'), el('td', '', '—')]);
   }
 
   function draw() {
     document.getElementById('owners-head').replaceChildren.apply(document.getElementById('owners-head'),
-      [App.t('owners.name'), App.t('owners.direct'), App.t('owners.contribution'), App.t('owners.total', { name: G.name(G.thing(rootId)) }), App.t('owners.shares'), App.t('col.invested')]
+      [App.t('owners.name'), App.t('owners.direct'), App.t('owners.contribution'), App.t('owners.income'), App.t('owners.capital'), App.t('owners.shares'), App.t('col.invested')]
         .map(function (text) { var th = el('th', '', text); th.scope = 'col'; return th; }));
     var rows = [];
     (function add(n, depth) {
@@ -103,6 +117,7 @@
       if (missing.length) rows.push(missingRow(missing, n.brings, depth + 1));
     })(root(), 0);
     body.replaceChildren.apply(body, rows);
+    document.getElementById('owners-note').textContent = App.t('owners.note', { name: G.name(G.thing(rootId)) });
   }
 
   App.owners = {
