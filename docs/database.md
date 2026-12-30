@@ -61,7 +61,9 @@ company that holds 60 % of a business makes 48 %. Then all the paths to the same
 - A path has at most 15 links.
 - `pct` is empty for a path with an unknown percentage on it. `unknown_paths` above 0 means the
   real figure may be higher.
-- `right_type` is `mixed` when a path combines usufruct and bare ownership.
+- `right_type` is `mixed` when a path combines usufruct and bare ownership. Its multiplied
+  percentage is not a firm share of the income or of the capital: it depends on what the
+  companies pay out. The site shows it in italics, outside the Income and Capital totals.
 
 ```sql
 -- Everything a company holds, directly or not

@@ -267,6 +267,9 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .cards > .is-wide { grid-column: 1 / -1; }
 .block + .block { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+/* A share that depends on what companies pay out later: usufruct and bare ownership on one path. */
+.row:has(.is-mixed), div:not(.row):has(> .is-mixed) { font-style: italic; }
+.owners-note { margin: 8px 0 0; font-size: 0.85rem; }
 .kind { color: var(--muted); font-size: 0.85em; }
 .scroll { overflow-x: auto; }
 .assets { width: 100%; border-collapse: collapse; font-size: 0.95rem; }

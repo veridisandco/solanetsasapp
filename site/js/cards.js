@@ -55,7 +55,10 @@
 
   // " (usufruit)" after a name or a figure; nothing for full ownership.
   ui.right = function (right) {
-    return right && right !== 'full_ownership' ? [' (', ui.term('span', 'right.' + right), ')'] : [];
+    if (!right || right === 'full_ownership') return [];
+    var word = right === 'mixed' ? el('span', 'is-mixed', App.t('right.mixed')) : ui.term('span', 'right.' + right);
+    if (right === 'mixed') word.title = App.t('right.mixed.help');
+    return [' (', word, ')'];
   };
 
   // "≥" when the known figure is only part of the answer.
