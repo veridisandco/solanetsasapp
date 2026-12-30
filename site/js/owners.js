@@ -9,18 +9,20 @@
   var ui = App.ui, el = ui.el, G = App.group;
   var body = document.getElementById('owners-rows');
   var rootId = null;
-  var totals = new Map();   // owner id -> its share of the company, all paths added: see G.holders
+  var totals = new Map();   // owner id -> its share of the company, all paths added: [{ right_type, pct, unknown_paths }]
   var open = new Set();     // keys of the expanded rows
 
   // What one line brings to the company at the top: the shares multiplied along its own path.
-  // The lines below a company add up to its contribution; the lines of one owner to its total share.
+  // Below a company, the usufruct side adds up to its contribution, and so does the bare side.
+  // On a mixed path the two sides stay on separate lines, or that figure would be counted twice.
   function contribution(above, links) {
     var list = [];
     above.forEach(function (a) {
       links.forEach(function (l) {
         var right = G.through(a.right_type, l.right_type);
-        var sum = list.find(function (x) { return x.right_type === right; });
-        if (!sum) { sum = { right_type: right, pct: null, unknown_paths: 0 }; list.push(sum); }
+        var side = l.right_type === 'full_ownership' ? a.side : l.right_type;
+        var sum = list.find(function (x) { return x.right_type === right && (right !== 'mixed' || x.side === side); });
+        if (!sum) { sum = { right_type: right, side: side, pct: null, unknown_paths: 0 }; list.push(sum); }
         if (a.pct !== null && l.pct !== null) sum.pct = (sum.pct || 0) + a.pct * l.pct / 100;
         if (a.pct === null || l.pct === null || a.unknown_paths) sum.unknown_paths++;
       });
@@ -29,25 +31,14 @@
   }
   function shares(list) { return lines(list, function (x) { return ui.share(x.pct, x.unknown_paths > 0); }); }
 
-  // The share of the income ("usufruct") or of the capital ("bare_ownership"), all paths added:
-  // full ownership carries both. It assumes that what companies receive keeps going up, so mixed
-  // paths count too, on the side given by G.holders. The figure is then in italics: it is not
-  // a firm right, and a column with such figures may go over 100 %.
+  // The firm share of the income ("usufruct") or of the capital ("bare_ownership"), all paths
+  // added: full ownership carries both. Mixed paths only show under Contribution: added here,
+  // the same money would count twice.
   function equivalent(rights, right) {
-    var parts = [];
-    rights.forEach(function (x) {
-      if (x.right_type === 'full_ownership' || x.right_type === right) parts.push(x);
-      else if (x.later[right]) parts.push(x.later[right]);
-    });
-    var known = parts.filter(function (x) { return x.pct !== null; });
-    var partial = parts.some(function (x) { return x.unknown_paths > 0; });
-    var pct = known.reduce(function (sum, x) { return sum + x.pct; }, 0);
-    var cell = el('div', '', ui.share(known.length || !partial ? pct : null, partial));
-    if (rights.some(function (x) { return x.later[right]; })) {
-      cell.className = 'is-later';
-      cell.title = App.t('right.mixed.help');
-    }
-    return cell;
+    var firm = rights.filter(function (x) { return x.right_type === 'full_ownership' || x.right_type === right; });
+    var partial = firm.some(function (x) { return x.unknown_paths > 0; });
+    var known = firm.some(function (x) { return x.pct !== null; });
+    return el('div', '', ui.share(known || !partial ? ui.total(firm, right) : null, partial));
   }
 
   // One row per owner of a company; several rights share the row.

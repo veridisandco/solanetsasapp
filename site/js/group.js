@@ -80,28 +80,21 @@
   }
 
   // Everyone who holds a thing, directly or through companies, with the same rules as the
-  // database's holding_paths(): Map id -> [{ right_type, pct, unknown_paths, later }].
-  // "later" is for mixed paths, which only bring what companies on the way keep and pass on
-  // one day: { usufruct, bare_ownership }, each { pct, unknown_paths }, by the first split right on the owner's side.
+  // database's holding_paths(): Map id -> [{ right_type, pct, unknown_paths }].
   function holders(id) {
     var found = new Map();
-    (function up(at, path, right, pct, split) {
+    (function up(at, path, right, pct) {
       get(linksByOwned, at).forEach(function (l) {
         if (path.indexOf(l.owner_id) !== -1) return;
         var r = !right ? l.right_type : through(right, l.right_type);
         var p = pct === null || l.pct === null ? null : pct * l.pct / 100;
         var list = get(found, l.owner_id);
         var sum = list.find(function (x) { return x.right_type === r; });
-        if (!sum) { sum = { right_type: r, pct: null, unknown_paths: 0, later: {} }; push(found, l.owner_id, sum); }
-        var s = l.right_type === 'full_ownership' ? split : l.right_type;
+        if (!sum) { sum = { right_type: r, pct: null, unknown_paths: 0 }; push(found, l.owner_id, sum); }
         if (p === null) sum.unknown_paths++; else sum.pct = (sum.pct || 0) + p;
-        if (r === 'mixed') {
-          var later = sum.later[s] = sum.later[s] || { pct: null, unknown_paths: 0 };
-          if (p === null) later.unknown_paths++; else later.pct = (later.pct || 0) + p;
-        }
-        if (path.length < MAX_LINKS) up(l.owner_id, path.concat(l.owner_id), r, p, s);
+        if (path.length < MAX_LINKS) up(l.owner_id, path.concat(l.owner_id), r, p);
       });
-    })(id, [id], null, 100, null);
+    })(id, [id], null, 100);
     found.forEach(function (list) { list.sort(sortRights); });
     return found;
   }
