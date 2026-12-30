@@ -1,4 +1,4 @@
-// "Mon profil": the visitor's own list of favourite entities.
+// "Mon profil": the visitor's own list of favourite entities. Their password is in password.js.
 (function () {
   'use strict';
 
@@ -61,6 +61,7 @@
       event.preventDefault();
       if (select.value) change(select.value, true);
     });
+    document.getElementById('own-email').value = me.email || '';
     App.onLang(draw);
     draw();
     App.show('ready');

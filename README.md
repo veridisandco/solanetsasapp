@@ -15,6 +15,7 @@ straight into Supabase. Everything in `supabase/seed.sql` is invented.
 | `site/js/config.js` | Supabase address, publishable key, main holding, map tiles |
 | `site/js/i18n.js` | Every wording, French (default) and English |
 | `site/js/auth.js` | Sign-in, access check, shared helpers |
+| `site/js/password.js` | Choosing a password, from an admin's one-time link or on "Mon profil" |
 | `site/js/pins.js` | Places on the map, their pins and the basemap |
 | `site/js/map.js` | Map page: filters, details, totals |
 | `site/js/cards.js` | Building blocks of the details panels, shared by the map and the table |
@@ -34,7 +35,7 @@ hosting settings and in Supabase (Authentication, URL Configuration).
 | Path | Content |
 | --- | --- |
 | `supabase/migrations/` | Tables and constraints, access rules, calculations (run in order) |
-| `supabase/functions/invite/` | Edge Function: creates a listed person's account and emails a link |
+| `supabase/functions/invite/` | Edge Function: creates a listed person's account and a one-time link to choose a password |
 | `supabase/seed.sql` | Invented test data; never load it beside real data |
 | `supabase/tests/run.sh` | Runs all of it in a throwaway local Postgres 15+ and checks it |
 
@@ -47,5 +48,7 @@ first admin, add that row in the Supabase SQL editor before creating the account
 
 The `invite` function is deployed with `verify_jwt` off because it checks the caller
 itself (signed in, active admin). Supabase gives it the secret key; nothing to configure.
-Supabase's built-in email sender only writes to members of the Supabase organisation:
-set up a custom sender (Authentication, Emails, SMTP) before inviting anyone else.
+It sends no email: the admin passes the link on.
+Supabase's built-in email sender only writes to members of the Supabase organisation, so
+"forgot your password" reaches nobody else until a custom sender is set up (Authentication,
+Emails, SMTP). Until then, an admin creates a new link for them.

@@ -73,7 +73,12 @@
     if (event.target.closest('[data-action="sign-out"]')) App.signOut();
   });
 
-  // Runs at the top of every private page. Resolves with { id, role, name } or null
+  document.addEventListener('change', function (event) {
+    var id = event.target.getAttribute('data-shows');
+    if (id) document.getElementById(id).type = event.target.checked ? 'text' : 'password';
+  });
+
+  // Runs at the top of every private page. Resolves with { id, role, name, email } or null
   // when the visitor was sent to the login page or shown the "denied" or "error" block.
   App.guard = async function () {
     App.show('loading');
@@ -97,7 +102,7 @@
         return null;
       }
       var person = me.data.person;
-      return { id: me.data.id, role: me.data.role, name: (person && (person.first_name || person.name)) || (session.user.email || '').split('@')[0] };
+      return { id: me.data.id, role: me.data.role, email: session.user.email, name: (person && (person.first_name || person.name)) || (session.user.email || '').split('@')[0] };
     } catch (error) {
       if (isSessionProblem(error)) {
         try { await App.client.auth.signOut({ scope: 'local' }); } catch (e) { /* ignore */ }

@@ -57,6 +57,10 @@
       <section class="panel" aria-labelledby="users-title">
         <h2 id="users-title" data-i18n="users.title"></h2>
         <p id="users-status" class="message" role="status"></p>
+        <div id="link-box" class="add-line" hidden>
+          <div class="field"><label for="link" data-i18n="users.link.label"></label><input id="link" type="text" readonly></div>
+          <button type="button" class="button" id="copy" data-i18n="users.link.copy"></button>
+        </div>
         <p id="users-error" class="message error" role="alert"></p>
         <ul id="users" class="users"></ul>
         <h3 data-i18n="users.add"></h3>
