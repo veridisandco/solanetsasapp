@@ -221,6 +221,10 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 
 /* Admin page */
 .home-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; margin: 16px 0 0; }
+.field .check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--touch); margin: 0; font-weight: 400; }
+.field .check input { width: 20px; height: 20px; min-height: 0; margin: 0; }
+.own-password { max-width: 420px; }
+.add-line[hidden] { display: none; }
 .add-line { display: flex; gap: 8px; align-items: end; margin: 0 0 16px; }
 .add-line .field { flex: 1; min-width: 0; margin: 0; }
 .add-line select { width: 100%; }

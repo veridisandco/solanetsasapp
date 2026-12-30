@@ -1,4 +1,4 @@
-// Login page: a sign-in link by email, for invited addresses only.
+// Login page: email and password, or a sign-in link by email. Accounts are only made by an admin.
 (function () {
   'use strict';
 
@@ -7,35 +7,55 @@
 
   var form = document.getElementById('login-form');
   var email = document.getElementById('email');
+  var password = document.getElementById('password');
+  var enter = document.getElementById('enter');
   var send = document.getElementById('send');
+
+  // The address typed, or null after saying what is wrong with it.
+  function address() {
+    var value = email.value.trim().toLowerCase();
+    App.message('status');
+    App.message('error');
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return value;
+    App.message('error', 'login.invalid');
+    email.focus();
+    return null;
+  }
+
+  // Runs one request with both buttons off. Resolves with its error, if any.
+  async function attempt(button, busy, idle, request) {
+    enter.disabled = send.disabled = true;
+    button.textContent = App.t(busy);
+    var error;
+    try { error = (await request()).error; } catch (e) { error = e; }
+    enter.disabled = send.disabled = false;
+    button.textContent = App.t(idle);
+    return error;
+  }
 
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
-    var address = email.value.trim().toLowerCase();
-    App.message('status');
-    App.message('error');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) {
-      App.message('error', 'login.invalid');
-      email.focus();
-      return;
-    }
-    send.disabled = true;
-    send.textContent = App.t('login.sending');
-    var result;
-    try {
-      result = await App.client.auth.signInWithOtp({
-        email: address,
-        options: { shouldCreateUser: false, emailRedirectTo: App.url('index.html') }
-      });
-    } catch (error) { result = { error: error }; }
-    send.disabled = false;
-    send.textContent = App.t('login.send');
+    var who = address();
+    if (!who) return;
+    if (!password.value) { App.message('error', 'login.nopassword'); password.focus(); return; }
+    var error = await attempt(enter, 'login.entering', 'login.enter', function () {
+      return App.client.auth.signInWithPassword({ email: who, password: password.value });
+    });
+    if (!error) { location.replace(App.url('index.html')); return; }
+    App.message('error', error.code === 'invalid_credentials' ? 'login.wrong' : App.errorKey(error));
+  });
 
-    var error = result.error;
-    // Same answer for an uninvited address, so the page never reveals who is invited.
-    var uninvited = error && (error.code === 'otp_disabled' || error.code === 'user_not_found' || /signups not allowed/i.test(error.message || ''));
-    if (error && !uninvited) App.message('error', App.errorKey(error));
-    else App.message('status', 'login.sent', { email: address });
+  send.addEventListener('click', async function () {
+    var who = address();
+    if (!who) return;
+    var error = await attempt(send, 'login.sending', 'login.send', function () {
+      return App.client.auth.signInWithOtp({ email: who, options: { shouldCreateUser: false, emailRedirectTo: App.url('index.html') } });
+    });
+    // Same answer for an address that is uninvited or that Supabase will not write to,
+    // so the page never reveals who is invited.
+    var quiet = error && (/^(otp_disabled|user_not_found|email_address_not_authorized)$/.test(error.code) || /signups not allowed/i.test(error.message || ''));
+    if (error && !quiet) App.message('error', App.errorKey(error));
+    else App.message('status', 'login.sent', { email: who });
   });
 
   (async function () {

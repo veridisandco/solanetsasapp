@@ -51,6 +51,7 @@
   }
 
   async function change(user, values) {
+    field('link-box').hidden = true;
     try {
       var rows = await ask(App.client.from('users').update(values).eq('id', user.id).select('id'));
       if (!rows.length) throw new Error('nothing changed');
@@ -60,15 +61,24 @@
     drawUsers();
   }
 
-  // The account is created even when the email cannot leave, and the message says so.
+  // Shows a one-time link for the admin to pass on. It holds the code after the #.
   async function invite(email) {
-    var result = await App.client.functions.invoke('invite', { body: { email: email, redirect_to: App.url('index.html') } });
-    if (result.error) complain('users.invitefailed', email);
-    else if (result.data.sent) say('users.sent', email);
-    else complain({ email_address_not_authorized: 'users.notsent.sender', over_email_send_rate_limit: 'users.notsent.rate' }[result.data.reason] || 'users.notsent', email);
+    field('link-box').hidden = true;
+    var result = await App.client.functions.invoke('invite', { body: { email: email } });
+    var token = !result.error && result.data && result.data.token_hash;
     await loadUsers();
     drawUsers();
+    if (!token) { complain('users.invitefailed', email); return; }
+    field('link').value = App.url('mot-de-passe.html') + '#' + new URLSearchParams({ token: token, email: email });
+    field('copy').textContent = App.t('users.link.copy');
+    field('link-box').hidden = false;
+    say('users.link', email);
   }
+  field('copy').addEventListener('click', async function () {
+    field('link').select();
+    try { await navigator.clipboard.writeText(field('link').value); } catch (e) { return; /* selected, to copy by hand */ }
+    field('copy').textContent = App.t('users.link.copied');
+  });
 
   function button(key, onClick) {
     var b = el('button', 'button quiet', App.t(key));

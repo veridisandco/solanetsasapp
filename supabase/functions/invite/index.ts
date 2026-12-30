@@ -1,5 +1,5 @@
-// Gives a listed person their sign-in account and emails them a first link.
-// Called by the Admin page with { email, redirect_to }. Deployed with verify_jwt off:
+// Gives a listed person their sign-in account and a one-time link to choose their password.
+// Called by the Admin page with { email }; the admin passes the link on. Deployed with verify_jwt off:
 // the caller is checked below. The secret key comes from Supabase itself, never from here.
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 
@@ -38,17 +38,15 @@ Deno.serve(async (request) => {
     if (listed.error) throw listed.error
     if (!listed.data?.is_active) return answer(400, { error: 'not_listed' })
 
-    // The address counts as confirmed, so the person can ask for a new link at any time.
-    // It opens nothing by itself: signing in still takes a link sent to that address.
-    const created = await createClient(url, secret, options).auth.admin.createUser({ email, email_confirm: true })
+    // Nothing to confirm by email: only the person given the link can choose the password.
+    const admin = createClient(url, secret, options).auth.admin
+    const created = await admin.createUser({ email, email_confirm: true })
     if (created.error && created.error.code !== 'email_exists') throw created.error
 
-    // Supabase ignores redirect addresses that are not on its own list.
-    const sent = await createClient(url, publishable, options).auth.signInWithOtp({
-      email, options: { shouldCreateUser: false, emailRedirectTo: body.redirect_to ? String(body.redirect_to) : undefined }
-    })
-    if (sent.error) console.error('email not sent:', sent.error.code, sent.error.message)
-    return answer(200, { sent: !sent.error, reason: sent.error?.code ?? null })
+    // Sends no email. The code works once, and a newer one replaces it.
+    const link = await admin.generateLink({ type: 'recovery', email })
+    if (link.error) throw link.error
+    return answer(200, { token_hash: link.data.properties.hashed_token })
   } catch (error) {
     console.error(error)
     return answer(500, { error: 'failed' })

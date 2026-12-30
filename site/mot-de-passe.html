@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.basemaps.cartocdn.com; connect-src https://uwgwozheiptfkgevhgqe.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FEE8D8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B2217" media="(prefers-color-scheme: dark)">
+  <title>Solanet</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Figtree:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="password.page" aria-busy="true">
+  <a class="skip-link" href="#main" data-i18n="skip">Aller au contenu</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <span class="brand"><img src="logo.svg" alt="" width="44" height="44"><span data-i18n="app.name">Solanet</span></span>
+      <div class="lang" role="group" data-i18n-label="lang.label">
+        <button type="button" data-lang="fr" lang="fr" title="Français">FR</button>
+        <button type="button" data-lang="en" lang="en" title="English">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="narrow">
+    <img class="login-logo" src="logo.svg" alt="" width="128" height="128">
+    <h1 data-i18n="password.page">Choisir un mot de passe</h1>
+    <noscript><p class="message error">Cette page a besoin de JavaScript.</p></noscript>
+    <div id="password-error" class="message error" role="alert"></div>
+    <div id="password-status" class="message success" role="status"></div>
+
+    <section data-state="ready" class="panel" hidden>
+      <form id="password-form" novalidate data-from-link>
+        <div class="field"><label for="own-email" data-i18n="login.email"></label><input id="own-email" type="email" autocomplete="username" readonly></div>
+        <div class="field">
+          <label for="new-password" data-i18n="password.new"></label>
+          <input id="new-password" type="password" autocomplete="new-password" maxlength="72" aria-describedby="password-rule" required>
+          <small id="password-rule" class="muted" data-i18n="password.rule"></small>
+          <label class="check"><input type="checkbox" data-shows="new-password"> <span data-i18n="password.show"></span></label>
+        </div>
+        <button type="submit" class="button" data-i18n="password.save"></button>
+      </form>
+    </section>
+    <a class="button link full" href="login.html" data-state="none" data-i18n="password.login" hidden>Aller à la connexion</a>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/password.js"></script>
+</body>
+</html>

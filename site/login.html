@@ -43,9 +43,15 @@
       <form id="login-form" novalidate>
         <div class="field">
           <label for="email" data-i18n="login.email">Adresse e-mail</label>
-          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+          <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required>
         </div>
-        <button type="submit" class="button full" id="send" data-i18n="login.send">Recevoir mon lien</button>
+        <div class="field">
+          <label for="password" data-i18n="login.password">Mot de passe</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <label class="check"><input type="checkbox" data-shows="password"> <span data-i18n="password.show"></span></label>
+        </div>
+        <button type="submit" class="button full" id="enter" data-i18n="login.enter">Se connecter</button>
+        <button type="button" class="button link full" id="send" data-i18n="login.send">Mot de passe oublié ? Recevoir un lien</button>
       </form>
     </section>
   </main>
