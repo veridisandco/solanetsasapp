@@ -121,7 +121,7 @@
   function assetCard(key, list, here) {
     if (!list.length) return ui.card(key, [ui.unknownRow()]);
     return ui.card(key, list.map(function (t) {
-      return el('div', 'block', (t.id === here ? [] : [ui.buildingRow(t)]).concat(ui.ownedBy(), ownerBlock(t), el('h4', '', App.t('page.values')), ui.valueRows(t.values)));
+      return el('div', 'block', (t.kind === 'business_asset' ? [ui.businessRow(t)] : t.id === here ? [] : [ui.buildingRow(t)]).concat(ui.ownedBy(), ownerBlock(t), el('h4', '', App.t('page.values')), ui.valueRows(t.values)));
     }));
   }
 

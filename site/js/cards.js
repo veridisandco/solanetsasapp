@@ -71,6 +71,8 @@
 
   // Which building a card is about, so that its name is not read as an owner.
   ui.buildingRow = function (asset) { return ui.row(ui.term('span', 'owner.building'), ui.asset(asset), 'is-value'); };
+  // Plain text: only shown on the page of that business. It lines up with the building beside it.
+  ui.businessRow = function (asset) { return ui.row(ui.term('span', 'owner.business'), asset.name, 'is-value'); };
   ui.ownedBy = function () { return ui.term('h4', 'owner.by'); };
 
   // Full ownership counts for both rights; the two are never added together.
