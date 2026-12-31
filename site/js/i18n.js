@@ -266,6 +266,8 @@
     'path.both': ['Direct et indirect', 'Direct and indirect'],
     'path.details': ['Détails', 'Details'],
     'path.title': ['Comment {name} détient ce bien', 'How {name} holds this asset'],
+    'path.title.company': ['Comment {name} détient cette société', 'How {name} holds this company'],
+    'path.link': ['chemin', 'path'],
     'path.number': ['Chemin {n}', 'Path {n}'],
     'page.held': ['% détenu', '% held'],
     'page.shareof': ['Sa part', 'Its share'],
