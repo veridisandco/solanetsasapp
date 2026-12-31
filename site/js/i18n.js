@@ -281,6 +281,7 @@
     'tile.owner.walls': ['Propriétaire des murs', 'Owner of the building'],
     'tile.owner.business': ['Propriétaire du fonds', 'Owner of the business'],
     'owner.building': ['Bâtiment', 'Building'],
+    'owner.business': ['Fonds de commerce', 'Business'],
     'owner.by': ['Appartient à', 'Owned by'],
     'owner.cross': ['participation croisée', 'cross-holding'],
     'owner.company': ['société', 'company'],
