@@ -79,24 +79,43 @@
     return next === right || right === 'full_ownership' ? next : next === 'full_ownership' ? right : 'mixed';
   }
 
-  // Everyone who holds a thing, directly or through companies, with the same rules as the
-  // database's holding_paths(): Map id -> [{ right_type, pct, unknown_paths }].
-  function holders(id) {
-    var found = new Map();
+  // Every path that leads up from a thing, with the same rules as the database's holding_paths().
+  // visit(the owner reached, the path from that owner down to the thing, right_type, pct or null)
+  function climb(id, visit) {
     (function up(at, path, right, pct) {
       get(linksByOwned, at).forEach(function (l) {
         if (path.indexOf(l.owner_id) !== -1) return;
         var r = !right ? l.right_type : through(right, l.right_type);
         var p = pct === null || l.pct === null ? null : pct * l.pct / 100;
-        var list = get(found, l.owner_id);
-        var sum = list.find(function (x) { return x.right_type === r; });
-        if (!sum) { sum = { right_type: r, pct: null, unknown_paths: 0 }; push(found, l.owner_id, sum); }
-        if (p === null) sum.unknown_paths++; else sum.pct = (sum.pct || 0) + p;
-        if (path.length < MAX_LINKS) up(l.owner_id, path.concat(l.owner_id), r, p);
+        visit(l.owner_id, [l.owner_id].concat(path), r, p);
+        if (path.length < MAX_LINKS) up(l.owner_id, [l.owner_id].concat(path), r, p);
       });
     })(id, [id], null, 100);
+  }
+
+  // Adds one path to a list of shares, one entry per right: [{ right_type, pct, unknown_paths }].
+  function addShare(list, right, pct) {
+    var sum = list.find(function (x) { return x.right_type === right; });
+    if (!sum) { sum = { right_type: right, pct: null, unknown_paths: 0 }; list.push(sum); }
+    if (pct === null) sum.unknown_paths++; else sum.pct = (sum.pct || 0) + pct;
+    return list;
+  }
+
+  // Everyone who holds a thing, directly or through companies: Map id -> their shares.
+  function holders(id) {
+    var found = new Map();
+    climb(id, function (owner, path, right, pct) { found.set(owner, addShare(found.get(owner) || [], right, pct)); });
     found.forEach(function (list) { list.sort(sortRights); });
     return found;
+  }
+
+  // The paths from one owner to a thing, in the form of holding_paths().
+  function pathsFrom(owner, id) {
+    var list = [];
+    climb(id, function (at, path, right, pct) {
+      if (at === owner) list.push({ owned_id: id, path: path, right_type: right, pct: pct, unknown_paths: pct === null ? 1 : 0 });
+    });
+    return list;
   }
 
   // A hotel that is only managed: it has a manager, all owners of its building and business are
@@ -192,7 +211,7 @@
 
   App.group = { MAX_LINKS: MAX_LINKS, things: things, linksByOwner: linksByOwner, linksByOwned: linksByOwned, hotels: hotels, isHotel: isHotel, managedOnly: managedOnly,
     financials: financials, load: load, get: get, push: push, thing: thing, isAsset: isAsset, name: name, byName: byName,
-    buildings: buildings, businesses: businesses, ownerNames: ownerNames, ownerLinks: ownerLinks, holders: holders, through: through,
+    buildings: buildings, businesses: businesses, ownerNames: ownerNames, ownerLinks: ownerLinks, holders: holders, pathsFrom: pathsFrom, addShare: addShare, through: through,
     finalOwners: finalOwners, sortRights: sortRights, crossNote: crossNote, subtitle: subtitle, ownerCard: assetOwnerCard,
     leasesOn: leasesOn, leasesOf: leasesOf, leaseCard: leaseCard, figuresCard: figuresCard };
 })();

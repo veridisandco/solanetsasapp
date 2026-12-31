@@ -112,9 +112,16 @@
     var nodes = ui.ownerRows(direct);
     if (direct.some(function (o) { return o.owner && G.get(G.linksByOwned, o.owner.id).length; })) {
       nodes.push(el('h4', '', App.t('page.final')));
-      nodes = nodes.concat(ui.ownerRows(G.finalOwners(t.id), ui.role === 'admin' ? 'page.rest' : 'page.rest.family'));
+      nodes = nodes.concat(ui.ownerRows(G.finalOwners(t.id).map(function (o) { o.note = pathNote(t, o.owner); return o; }), ui.role === 'admin' ? 'page.rest' : 'page.rest.family'));
     }
     return nodes;
+  }
+
+  // " (chemin)" after the name of an owner who holds something through companies.
+  function pathNote(t, owner) {
+    var list = owner ? routes(G.pathsFrom(owner.id, t.id)) : [];
+    if (!list.some(isIndirect)) return [];
+    return [' ', el('span', 'kind', ['(', pathButton('path.link', ui.fullName(owner), t, list), ')'])];
   }
 
   // The owners of a building or of a business, with its values.
@@ -217,13 +224,15 @@
     ];
   }
 
-  // The chains of companies that lead to an asset, the largest first; several rights may share one.
-  function routes(id) {
+  // The chains of companies between an owner and what it holds, the largest first; several rights may share one.
+  function routes(list) {
     var byPath = new Map();
-    paths.forEach(function (p) { if (p.owned_id === id) G.push(byPath, p.path.join('/'), p); });
+    list.forEach(function (p) { G.push(byPath, p.path.join('/'), p); });
     function size(route) { return Math.max.apply(null, route.map(function (p) { return p.pct === null ? -1 : p.pct; })); }
     return Array.from(byPath.values()).sort(function (a, b) { return size(b) - size(a) || a[0].path.length - b[0].path.length; });
   }
+
+  function isIndirect(route) { return route[0].path.length > 2; }
 
   // "30 % + 20 % (usufruit)"
   function shares(list) {
@@ -234,17 +243,22 @@
 
   // "Direct" or "Indirect", with a link to the window that shows how.
   function heldHow(h) {
-    var list = routes(h.thing.id);
-    var direct = list.some(function (r) { return r[0].path.length === 2; });
-    var indirect = list.some(function (r) { return r[0].path.length > 2; });
+    var list = routes(paths.filter(function (p) { return p.owned_id === h.thing.id; }));
+    var direct = !list.every(isIndirect);
+    var indirect = list.some(isIndirect);
     var tag = el('span', direct && !indirect ? 'tag' : '', App.t(!indirect ? 'path.direct' : direct ? 'path.both' : 'path.indirect'));
     if (!indirect) return el('div', 'how', tag);
-    var more = el('button', 'link-button', App.t('path.details'));
+    return el('div', 'how', [tag, ' · ', pathButton('path.details', h.thing.name, h.thing, list)]);
+  }
+
+  // Opens the window that shows how "thing" is held through these paths; about: what this button is next to.
+  function pathButton(key, about, thing, list) {
+    var more = el('button', 'link-button', App.t(key));
     more.type = 'button';
     more.setAttribute('aria-haspopup', 'dialog');
-    more.setAttribute('aria-label', App.t('path.details') + ' : ' + h.thing.name);
-    more.addEventListener('click', function () { showPaths(h, list); });
-    return el('div', 'how', [tag, ' · ', more]);
+    more.setAttribute('aria-label', App.t(key) + ' : ' + about);
+    more.addEventListener('click', function () { showPaths(thing, list); });
+    return more;
   }
 
   // One path, from the owner down to the asset, with the share held at each step.
@@ -258,20 +272,32 @@
       return [el('li', 'step', ['↓ ', shares(links)]), node];
     });
     return el('section', 'card', [
-      el('h3', 'row', [el('span', '', path.length === 2 ? App.t('path.direct') : App.t('path.number', { n: number })), shares(route)]),
+      el('h3', 'row', [el('span', '', isIndirect(route) ? App.t('path.number', { n: number }) : App.t('path.direct')), shares(route)]),
       el('ol', 'chain', steps)
     ]);
   }
 
-  function showPaths(h, list) {
+  // "Direct", "Indirect" and "Total", under the paths they add up.
+  function totals(list) {
+    function line(key, some) {
+      var sum = some.flat().reduce(function (all, p) { return G.addShare(all, p.right_type, p.pct); }, []);
+      return el('div', 'row' + (key === 'detail.total' ? ' is-total' : ''), [el('span', '', App.t(key)), shares(sum)]);
+    }
+    var direct = list.filter(function (r) { return !isIndirect(r); });
+    if (list.length < 2) return [];
+    return el('div', 'totals', (direct.length ? [line('path.direct', direct), line('path.indirect', list.filter(isIndirect))] : []).concat(line('detail.total', list)));
+  }
+
+  function showPaths(thing, list) {
+    var owner = G.name(G.thing(list[0][0].path[0]));
     var dialog = el('dialog', 'window');
     var close = function () { dialog.close(); dialog.remove(); };
-    var total = list.length > 1 ? [el('div', 'row is-total', [el('span', '', App.t('detail.total')), shares(h.rights)])] : [];
-    var inside = el('div', 'window-inside', [ui.head(h.thing.name, close),
-      el('div', 'muted', App.t('path.title', { name: box.querySelector('h1').textContent }))]
-      .concat(list.map(function (r, i) { return pathCard(r, i + 1); }), total));
+    var number = 0;
+    var inside = el('div', 'window-inside', [ui.head(G.name(thing), close),
+      el('div', 'muted', App.t(G.isAsset(thing) ? 'path.title' : 'path.title.company', { name: owner }))]
+      .concat(list.map(function (r) { return pathCard(r, isIndirect(r) ? ++number : 0); }), totals(list)));
     dialog.append(inside);
-    dialog.setAttribute('aria-label', h.thing.name);
+    dialog.setAttribute('aria-label', G.name(thing));
     dialog.addEventListener('click', function (event) { if (event.target === dialog) close(); });   // outside the window
     dialog.addEventListener('close', function () { dialog.remove(); });   // closed with the Escape key
     document.body.append(dialog);
