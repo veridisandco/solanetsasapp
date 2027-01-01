@@ -125,6 +125,8 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .row > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .row > :last-child:not(:first-child) { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .row.is-value > :first-child, .is-unknown { color: var(--muted); }
+.row.is-value > :first-child:not(:last-child) { flex: none; max-width: 50%; }
+.row.is-value > :last-child:not(:first-child) { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }   /* a long name wraps */
 .is-unknown { font-style: italic; }
 .warning { color: var(--danger); font-size: 0.9rem; }
 [title][data-term] { text-decoration: underline dotted; text-underline-offset: 4px; cursor: help; }
@@ -288,6 +290,7 @@ select { width: 100%; height: var(--touch); padding: 0 8px; border: 1px solid va
 .window .close { flex: none; width: var(--touch); height: var(--touch); margin: -8px -8px 0 0; border: 0; background: none; color: var(--muted); font-size: 1.6rem; cursor: pointer; }
 .window .totals { margin-top: 12px; padding: 0 14px; }
 .kind .link-button { margin: -4px 0; padding: 4px 0; }   /* easier to tap, same line height */
+.kind:has(> .link-button) { white-space: nowrap; }
 .chain { list-style: none; margin: 0; padding: 0; }
 .chain .step { padding-left: 12px; color: var(--muted); font-size: 0.9rem; }
 .tag { display: inline-block; padding: 0 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 0.85rem; font-weight: 600; }
