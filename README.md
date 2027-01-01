@@ -8,7 +8,12 @@ straight into Supabase. Everything in `supabase/seed.sql` is invented.
 
 ## Site
 
-`site/` is the whole website and the only folder to publish. No build step.
+`site/` is the whole website. `scripts/build-site.sh` copies it for publishing and adds a
+version to the file addresses.
+
+It also makes the trial site, in the `essai/` folder of the published site: the same pages,
+named "Solanet – Essai", connected to a separate Supabase project with its own users. That
+project gets the same migrations. Its data, like all real data, never comes here.
 
 | File | Content |
 | --- | --- |
